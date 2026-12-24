@@ -566,22 +566,28 @@ function postSpec(post) {
 }
 
 function blogSpec() {
-  const list = blog.list();
+  const list = [...blog.list()].sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
   const latest = list.map((post) => post.date).filter(Boolean).sort().at(-1);
+  const tags = [...new Set(list.flatMap((post) => post.tags || []))];
   const out = list.length
-    ? list.map((post) => ({
-        segments: [
-          [post.date.padEnd(12), "t-dim"],
-          [post.title, "", `#blog/${post.slug}`],
-          ...(post.tags.length ? [["  · " + post.tags.join(" "), "t-dim"]] : []),
-        ],
-      }))
+    ? list.flatMap((post) => [
+        { segments: [[String(post.date || "").padEnd(12), "t-dim"], [post.title, "t-post-title", `#blog/${post.slug}`]], className: "t-post-head" },
+        ...(post.excerpt ? [{ segments: [[post.excerpt, "t-dim"]], className: "t-post-sub" }] : []),
+        ...(post.tags?.length ? [{ segments: [["#" + post.tags.join("  #"), "t-post-tags"]], className: "t-post-sub" }] : []),
+      ])
     : [{ segments: ["no posts yet"], className: "t-dim" }];
   return {
     cwd: "~/blog",
     branch: null,
     blocks: [
-      { cmd: "blog --list", out: [fact("posts", list.length), { segments: [[pad("updated"), "t-key"], [latest || "—", "t-dim"]] }] },
+      {
+        cmd: "blog --list",
+        out: [
+          fact("posts", list.length),
+          ...(tags.length ? [fact("tags", tags.length)] : []),
+          { segments: [[pad("updated"), "t-key"], [latest || "—", "t-dim"]] },
+        ],
+      },
       { cmd: "ls posts/", out },
       {
         cmd: "blog --new",

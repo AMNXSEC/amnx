@@ -1,115 +1,86 @@
-# dev-portfolio-template
+# AMNX — portfolio
 
-A Neovim-inspired developer portfolio template with an animated code-wall intro, interactive terminal-style editor, 8 built-in color themes, contribution calendar, and keyboard-first navigation (`j`/`k`, `:theme`, `enter`).
+Personal site of AMNX: security, recon, web exploitation.
 
-Zero build step required — pure HTML, CSS, and ES modules.
+Static site with a terminal-style editor, a blog, a work section, and 8 color themes. No build step. Pure HTML, CSS, and ES modules.
 
-<p align="center">
-  <img src="./assets/demo.gif" alt="Portfolio Demo Reel" width="340" />
-</p>
+Live: **https://amnxsec.github.io/amnx/**
 
-<p align="center">
-  <a href="./assets/demo.mp4">Watch full HD video (<code>assets/demo.mp4</code>)</a>
-</p>
+## Sections
 
-| Intro & Code Wall | Interactive Editor |
-| :---: | :---: |
-| <img src="./assets/preview-1.png" alt="Intro & Code Wall" width="420" /> | <img src="./assets/preview-2.png" alt="Interactive Editor" width="420" /> |
-| **Projects & Stack** | **Themes & Terminal** |
-| <img src="./assets/preview-3.png" alt="Projects & Stack" width="420" /> | <img src="./assets/preview-4.png" alt="Themes & Terminal" width="420" /> |
+- **intro** — code wall landing page with 8 themes (`:theme`).
+- **about** — bio, links, and a HackerOne dossier.
+- **hunt** — projects and workflow shots.
+- **work/** — Roxy and Roxy-AI workflow notes.
+- **arsenal/** — curated languages, tools, and skills.
+- **content/** — YouTube shorts and videos.
+- **blog/** — posts stored in `blog/posts.json`, with a reader view and a write/edit tool.
+- **themes/** — theme picker.
 
----
+## Profile
 
-## Quick Start (With One AI Prompt)
+- Name: AMNX
+- Role: Independent Security Researcher (web security, bug bounty, recon)
+- Focus: web and API trust boundaries, authorization flaws, and automation that makes security testing repeatable
+- Links: [HackerOne](https://hackerone.com/amnx) · [Bugcrowd](https://bugcrowd.com/amnx) · [GitHub](https://github.com/AMNXSEC) · [X](https://x.com/amnxsec)
+- YouTube: https://www.youtube.com/@AMNXSEC
 
-1. Click **"Use this template"** on GitHub (or clone this repo).
-2. Open the folder in your AI coding assistant (Cursor, Claude Code, Antigravity, Windsurf, Copilot, etc.).
-3. Copy the prompt from **[`AI_PROMPT.md`](./AI_PROMPT.md)**, paste your resume / bio / links / projects at the bottom, and send it.
-4. Preview locally:
-   ```sh
-   python3 serve.py
-   ```
-   Open `http://localhost:8767/` (intro) and `http://localhost:8767/site/` (editor).
+## Projects
 
----
+- **Roxy — Recon Automation** — a Python CLI prototype that orchestrates phased reconnaissance: subdomains, DNS, HTTP, URLs, JavaScript, takeover checks, with JSON config and a Rich terminal UI.
+- **Roxy-AI** — an AI-assisted bug-bounty workflow: 61 security playbooks, three Roxy recon engines, a mission kernel that tracks each phase, and validation gates before report writing.
 
-## Manual Setup
+## Blog posts
 
-All personal information, links, work history, projects, and talks live in a single file:
+- **IDOR in Practice: Finding and Proving Broken Object-Level Authorization** (2026-12-20)
+- **Authentication Testing: Sessions, Tokens and MFA** (2026-12-22)
 
-- **`portfolio.config.json`** — edit your `identity`, `about`, `links`, `work`, `projects`, and `talks`.
-
-Then regenerate the site files:
+## Run locally
 
 ```sh
-# Offline mode (updates HTML, JS, SVG, content.json, themes using your config)
-node scripts/build-data.mjs
-
-# Online mode (also fetches your real GitHub repos, languages, contribution calendar & code wall via `gh` CLI)
-node scripts/build-data.mjs --fetch-github
+python3 serve.py
 ```
 
-> **Note:** Online mode requires the [GitHub CLI (`gh`)](https://cli.github.com/) to be installed and authenticated (`gh auth login`).
+- Intro: http://localhost:8767/
+- Terminal: http://localhost:8767/site/
+- Blog: http://localhost:8767/site/#blog
 
----
+## Edit the site
 
-## Project Structure
+All personal data lives in `portfolio.config.json`: identity, about, links, work, projects, arsenal, content, and blog publish settings. After you edit it:
+
+```sh
+node scripts/build-data.mjs
+```
+
+This updates `site/content.json`, the themes, the wall, and the HTML/JS data fields offline. Use `node scripts/build-data.mjs --fetch-github` only if you have the GitHub CLI (`gh`) set up and want fresh GitHub stats.
+
+Blog posts live in `blog/posts.json` as `{ "slug", "title", "date", "tags", "excerpt", "body", "updated" }`. `body` is markdown. To write and publish posts from the site, open the writer in **blog/** and set a fine-grained GitHub token with **Contents: read/write** on `AMNXSEC/amnx`. The token stays in that browser's local storage and is never committed. Image upload writes to `blog/assets/`.
+
+## Project structure
 
 | Path | Purpose |
 |---|---|
-| `portfolio.config.json` | **Single source of truth** for all your personal info, projects, work, and talks |
-| `AI_PROMPT.md` | One-prompt template for AI assistants to personalize the entire site |
-| `scripts/build-data.mjs` | Syncs `portfolio.config.json` into HTML/JS/JSON (with optional `--fetch-github`) |
-| `index.html`, `glimpse.js`, `glimpse.css` | Landing intro with animated code wall and `:theme` switcher |
-| `site/` | Interactive Neovim/terminal-style portfolio (`/site/`) |
-| `site/shots/` | Project screenshots (supports `.png`, `.jpg`, `.webp`, `.svg`) |
-| `site/photos/` | Optional conference/talk photo galleries |
-| `serve.py` | Local dev server with `Cache-Control: no-store` (`python3 serve.py [port]`) |
-| `scripts/build-face.py` | Optional script to generate the looping face-tracking intro layer |
+| `portfolio.config.json` | Main data file for the site |
+| `scripts/build-data.mjs` | Syncs config and blog posts into `site/content.json` and assets |
+| `blog/posts.json` | Blog post source |
+| `site/` | Terminal editor, blog reader/writer, themes (`/site/`) |
+| `site/shots/` | Project workflow images |
+| `site/assets/blog/` | Blog diagrams |
+| `index.html`, `glimpse.js`, `glimpse.css` | Intro page with code wall |
+| `serve.py` | Local dev server (no cache) |
+| `.github/workflows/pages.yml` | GitHub Pages deploy on push to `main` |
 
----
+## Deploy
 
-## Blog (`blog/`)
+The site deploys to GitHub Pages from `main` by the workflow in `.github/workflows/pages.yml`.
 
-Posts are stored in `blog/posts.json` as JSON (`{ "posts": [ { "slug", "title", "date", "tags", "excerpt", "body", "updated" } ] }`). `body` is markdown. `node scripts/build-data.mjs` bakes the posts into `site/content.json`.
+1. Push to `https://github.com/AMNXSEC/amnx`.
+2. Pages source must be **GitHub Actions** in repo settings.
+3. Open https://amnxsec.github.io/amnx/ and https://amnxsec.github.io/amnx/site/.
 
-To publish and edit posts from the site (`blog/` → **write a post**):
-
-1. Set `blog.publish.repo` (for example `"AMNXSEC/amnx"`), `branch`, and `path` in `portfolio.config.json`, then run `node scripts/build-data.mjs`.
-2. In the writer, open **settings**, enter the repo, branch, path and a fine-grained GitHub token with **Contents: read/write** on that repo only.
-3. Press **publish post**. The browser commits the updated `blog/posts.json` to the repo with the GitHub API. Readers load the latest posts from the repo at runtime, so no rebuild is needed.
-
-The token is stored in `localStorage` of that browser only. It is never committed. Image upload writes to `blog/assets/` in the same repo.
-
-If `blog.publish.repo` is empty and the site runs on `<owner>.github.io/<repo>/`, the repo is detected automatically.
-
-The writer has markdown tools, live preview, local draft autosave, edit and delete. The reader view renders headings, lists, quotes, links, images and code blocks with a copy button.
-
----
-
-## Adding Your Own Assets
-
-- **Project Screenshots**: Drop images into `site/shots/` and reference them as `"shots/my-app.png"` in `portfolio.config.json`.
-- **Talk Photos**: Drop photos into `site/photos/<event>/` and reference them in `talks[].photos` in `portfolio.config.json`.
-- **Custom Logo**: Replace the SVG `<path>` in `favicon.svg`, `index.html`, `site/index.html`, and `MARK` in `site/wheel.js`.
-- **Optional Face Intro Layer**: See `scripts/build-face.py` if you want to add a green-screened portrait loop to the intro. Without `face.mp4` / `face.webm` / `face-track.json`, the intro skips the face layer automatically.
-
----
-
-## Deploy (GitHub Pages, free)
-
-Live site: `https://amnxsec.github.io/amnx/` (repo `AMNXSEC/amnx`).
-
-1. Push `main` to `https://github.com/AMNXSEC/amnx`.
-2. In **Settings → Pages**, set **Source** to **GitHub Actions** (or **Deploy from a branch → `main` / root**). The workflow in `.github/workflows/pages.yml` also deploys on every push.
-3. Open `https://amnxsec.github.io/amnx/` for the intro and `https://amnxsec.github.io/amnx/site/` for the terminal.
-4. Blog publishing uses the same repo: open the writer, go to **settings**, and add a fine-grained GitHub token with **Contents: read/write** on `AMNXSEC/amnx`.
-
-Run `node scripts/build-data.mjs` before you push when you edit `portfolio.config.json`. All asset links are relative, so the site works on a project subpath (`/<repo>/`) and on a custom domain.
-
----
+All asset links are relative, so the site also works on a project subpath (`/<repo>/`) or a custom domain.
 
 ## License
 
-This project is licensed under the [MIT License](./LICENSE) — you are free to use, modify, and publish it for your own personal or commercial portfolio as long as the copyright and license notice are included.
-
+MIT License. See [LICENSE](./LICENSE).

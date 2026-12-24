@@ -1927,6 +1927,37 @@ a.md-link:hover {
   filter: none;
 }
 
+/* ---------- blog list ---------- */
+.t-post-head .tx {
+  padding-left: calc(12 * var(--cell-w));
+  text-indent: calc(-12 * var(--cell-w));
+}
+
+.t-post-sub .tx {
+  padding-left: calc(12 * var(--cell-w));
+}
+
+.t-post-title {
+  font-weight: 600;
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+}
+
+.t-post-title:hover,
+.t-post-title:focus-visible {
+  text-decoration: none;
+  border-bottom-color: currentColor;
+}
+
+.t-post-tags {
+  color: color-mix(in srgb, var(--accent) 65%, var(--dim));
+  opacity: 0.85;
+}
+
+.t-post-sub + .t-post-head {
+  margin-top: calc(2 * var(--cell-h));
+}
+
 /* ---------- blog reader ---------- */
 .t-btn-row {
   display: flex;
