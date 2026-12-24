@@ -1,0 +1,158 @@
+{
+ "source": "built-in palettes",
+ "snapshot": "2026-12-24",
+ "themes": [
+  {
+   "slug": "phosphor",
+   "name": "Phosphor",
+   "description": "Green phosphor on black",
+   "image": "/site/assets/themes/phosphor.svg",
+   "palette": [
+    "#050806",
+    "#00e58a",
+    "#ffd166",
+    "#ff7b72",
+    "#5cd7ff",
+    "#c792ea",
+    "#00ff9d",
+    "#c9f2d9"
+   ],
+   "repo": "https://github.com/AMNXSEC",
+   "included": true,
+   "source": "built-in palette"
+  },
+  {
+   "slug": "zero-day",
+   "name": "Zero Day",
+   "description": "Red alert on black",
+   "image": "/site/assets/themes/zero-day.svg",
+   "palette": [
+    "#0b0507",
+    "#ff5c7a",
+    "#ffb86b",
+    "#ff8fab",
+    "#7bdff2",
+    "#d0a9ff",
+    "#ff2e63",
+    "#f3d9df"
+   ],
+   "repo": "https://github.com/AMNXSEC",
+   "included": true,
+   "source": "built-in palette"
+  },
+  {
+   "slug": "ghost",
+   "name": "Ghost",
+   "description": "Cold cyan shell",
+   "image": "/site/assets/themes/ghost.svg",
+   "palette": [
+    "#04090f",
+    "#38d6ff",
+    "#9be7ff",
+    "#ffb86b",
+    "#6ee7b7",
+    "#b39ddb",
+    "#38d6ff",
+    "#d6ecf7"
+   ],
+   "repo": "https://github.com/AMNXSEC",
+   "included": true,
+   "source": "built-in palette"
+  },
+  {
+   "slug": "amber-crt",
+   "name": "Amber CRT",
+   "description": "Warm CRT amber",
+   "image": "/site/assets/themes/amber-crt.svg",
+   "palette": [
+    "#0c0904",
+    "#ffb000",
+    "#ffe0a3",
+    "#ff8c42",
+    "#e8c170",
+    "#d0b3ff",
+    "#ffb000",
+    "#f3dfb7"
+   ],
+   "repo": "https://github.com/AMNXSEC",
+   "included": true,
+   "source": "built-in palette"
+  },
+  {
+   "slug": "hex",
+   "name": "Hex",
+   "description": "Violet exploit shell",
+   "image": "/site/assets/themes/hex.svg",
+   "palette": [
+    "#0a0710",
+    "#c77dff",
+    "#ffd6a5",
+    "#ff6ec7",
+    "#6ee7ff",
+    "#9d8cff",
+    "#b26bff",
+    "#e4d8f7"
+   ],
+   "repo": "https://github.com/AMNXSEC",
+   "included": true,
+   "source": "built-in palette"
+  },
+  {
+   "slug": "ransom",
+   "name": "Ransom",
+   "description": "Pink payload on black",
+   "image": "/site/assets/themes/ransom.svg",
+   "palette": [
+    "#0d0710",
+    "#ff5cc8",
+    "#ffd166",
+    "#ff7a59",
+    "#4fd1ff",
+    "#c9a0e8",
+    "#ff2fb3",
+    "#f2d9ee"
+   ],
+   "repo": "https://github.com/AMNXSEC",
+   "included": true,
+   "source": "built-in palette"
+  },
+  {
+   "slug": "cobalt",
+   "name": "Cobalt",
+   "description": "Blue team terminal",
+   "image": "/site/assets/themes/cobalt.svg",
+   "palette": [
+    "#060b14",
+    "#6aa7ff",
+    "#9be7ff",
+    "#ffb86b",
+    "#6ee7b7",
+    "#b39ddb",
+    "#4c8dff",
+    "#d8e6ff"
+   ],
+   "repo": "https://github.com/AMNXSEC",
+   "included": true,
+   "source": "built-in palette"
+  },
+  {
+   "slug": "dossier",
+   "name": "Dossier",
+   "description": "Leaked docs on paper",
+   "image": "/site/assets/themes/dossier.svg",
+   "palette": [
+    "#f4f0e6",
+    "#0a6b4a",
+    "#8a5a1a",
+    "#b4532a",
+    "#2c5d8a",
+    "#5a4a8a",
+    "#0a7a4a",
+    "#16231b"
+   ],
+   "repo": "https://github.com/AMNXSEC",
+   "included": true,
+   "source": "built-in palette"
+  }
+ ]
+}

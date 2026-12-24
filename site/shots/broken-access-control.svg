@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 460" width="800" height="460">
+  <rect width="800" height="460" rx="10" fill="#0b0507"/>
+  <rect x="1" y="1" width="798" height="458" rx="9" fill="none" stroke="#33121e" stroke-width="2"/>
+  <rect width="800" height="38" rx="10" fill="#13070c"/>
+  <circle cx="24" cy="19" r="5" fill="#ff5f56"/>
+  <circle cx="42" cy="19" r="5" fill="#ffbd2e"/>
+  <circle cx="60" cy="19" r="5" fill="#27c93f"/>
+  <text x="400" y="23" text-anchor="middle" fill="#704c56" font-family="monospace" font-size="12">broken access control — privilege escalation checklist</text>
+  <text x="36" y="80" fill="#ff2e63" font-family="monospace" font-size="14">$ grep -A2 "IDOR" broken-access-control.md</text>
+  <text x="36" y="110" fill="#f3d9df" font-family="monospace" font-size="13" font-weight="bold">## IDOR</text>
+  <text x="36" y="136" fill="#f3d9df" font-family="monospace" font-size="13">- userID=123 -> userID=124 ... expected: 403</text>
+  <text x="36" y="162" fill="#ff5c7a" font-family="monospace" font-size="13">  result: 200 OK  [VULNERABLE]</text>
+  <text x="36" y="198" fill="#f3d9df" font-family="monospace" font-size="13" font-weight="bold">## Vertical Privilege Escalation</text>
+  <text x="36" y="224" fill="#f3d9df" font-family="monospace" font-size="13">- /admin panel as standard user ... expected: 403</text>
+  <text x="36" y="250" fill="#ff5c7a" font-family="monospace" font-size="13">  result: 200 OK  [VULNERABLE]</text>
+  <text x="36" y="286" fill="#f3d9df" font-family="monospace" font-size="13" font-weight="bold">## API / GraphQL Access Control</text>
+  <text x="36" y="312" fill="#f3d9df" font-family="monospace" font-size="13">- mutation { deleteAccount(id: "other") }</text>
+  <text x="36" y="338" fill="#ffb86b" font-family="monospace" font-size="13">  result: errors: null  [REPORT]</text>
+  <rect x="36" y="378" width="728" height="46" rx="6" fill="#13070c" stroke="#33121e"/>
+  <text x="52" y="407" fill="#704c56" font-family="monospace" font-size="13">horizontal + vertical escalation · file access · URL tampering · CRUD</text>
+</svg>

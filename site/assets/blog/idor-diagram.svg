@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 440" width="900" height="440" font-family="ui-monospace, 'Plex Mono', monospace">
+  <rect width="900" height="440" rx="10" fill="#050806"/>
+  <rect x="1" y="1" width="898" height="438" rx="9" fill="none" stroke="#123324" stroke-width="2"/>
+  <text x="30" y="38" fill="#00e58a" font-size="15" font-weight="bold">IDOR — broken object-level authorization</text>
+  <text x="30" y="60" fill="#52705f" font-size="12">The token is valid. The server never checks who owns the object.</text>
+
+  <!-- row 1: alice own object -->
+  <text x="30" y="100" fill="#52705f" font-size="11" letter-spacing="1">STEP 1 · OWN OBJECT</text>
+  <rect x="30" y="110" width="150" height="56" rx="6" fill="#07130c" stroke="#123324"/>
+  <text x="46" y="133" fill="#c9f2d9" font-size="12">Alice session</text>
+  <text x="46" y="152" fill="#52705f" font-size="11">session = A</text>
+  <line x1="180" y1="138" x2="240" y2="138" stroke="#00e58a" stroke-width="1.5"/>
+  <polygon points="240,133 250,138 240,143" fill="#00e58a"/>
+  <rect x="252" y="110" width="230" height="56" rx="6" fill="#07130c" stroke="#123324"/>
+  <text x="268" y="133" fill="#c9f2d9" font-size="12">GET /api/invoices/1042</text>
+  <text x="268" y="152" fill="#52705f" font-size="11">object id = 1042</text>
+  <line x1="482" y1="138" x2="542" y2="138" stroke="#00e58a" stroke-width="1.5"/>
+  <polygon points="542,133 552,138 542,143" fill="#00e58a"/>
+  <rect x="554" y="110" width="160" height="56" rx="6" fill="#07130c" stroke="#00ff9d"/>
+  <text x="570" y="133" fill="#00ff9d" font-size="12">200 OK</text>
+  <text x="570" y="152" fill="#52705f" font-size="11">owner = Alice ✓</text>
+  <rect x="730" y="110" width="140" height="56" rx="6" fill="#07130c" stroke="#123324"/>
+  <text x="746" y="133" fill="#c9f2d9" font-size="12">returns own data</text>
+  <text x="746" y="152" fill="#52705f" font-size="11">expected</text>
+
+  <!-- row 2: swap object id -->
+  <text x="30" y="205" fill="#ff7b72" font-size="11" letter-spacing="1">STEP 2 · SAME TOKEN, OTHER OBJECT</text>
+  <rect x="30" y="215" width="150" height="56" rx="6" fill="#07130c" stroke="#123324"/>
+  <text x="46" y="238" fill="#c9f2d9" font-size="12">Alice session</text>
+  <text x="46" y="257" fill="#52705f" font-size="11">session = A (unchanged)</text>
+  <line x1="180" y1="243" x2="240" y2="243" stroke="#ff7b72" stroke-width="1.5"/>
+  <polygon points="240,238 250,243 240,248" fill="#ff7b72"/>
+  <rect x="252" y="215" width="230" height="56" rx="6" fill="#07130c" stroke="#ff7b72"/>
+  <text x="268" y="238" fill="#ffd166" font-size="12">GET /api/invoices/1043</text>
+  <text x="268" y="257" fill="#52705f" font-size="11">object id = 1043 (Bob)</text>
+  <line x1="482" y1="243" x2="542" y2="243" stroke="#ff7b72" stroke-width="1.5"/>
+  <polygon points="542,238 552,243 542,248" fill="#ff7b72"/>
+  <rect x="554" y="215" width="160" height="56" rx="6" fill="#07130c" stroke="#ff7b72"/>
+  <text x="570" y="238" fill="#ff7b72" font-size="12">200 OK — bug</text>
+  <text x="570" y="257" fill="#52705f" font-size="11">owner = Bob ✗</text>
+  <rect x="730" y="215" width="140" height="56" rx="6" fill="#07130c" stroke="#123324"/>
+  <text x="746" y="238" fill="#c9f2d9" font-size="12">leaks Bob data</text>
+  <text x="746" y="257" fill="#52705f" font-size="11">should be 403</text>
+
+  <!-- bottom -->
+  <rect x="30" y="302" width="840" height="50" rx="6" fill="#07130c" stroke="#123324"/>
+  <text x="48" y="323" fill="#c9f2d9" font-size="12">Proof: two accounts (A and B), same request, only the object id changes.</text>
+  <text x="48" y="342" fill="#52705f" font-size="11">Show the object id maps to B in the response or in the UI of account B.</text>
+
+  <rect x="30" y="364" width="840" height="50" rx="6" fill="#07130c" stroke="#123324"/>
+  <text x="48" y="385" fill="#00e58a" font-size="12">Fix: on every request, load the object and require owner == token subject.</text>
+  <text x="48" y="404" fill="#52705f" font-size="11">Do not hide ids. Enforce authorization on read, write, delete and batch endpoints.</text>
+</svg>

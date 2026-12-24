@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 460" width="800" height="460">
+  <rect width="800" height="460" rx="10" fill="#050806"/>
+  <rect x="1" y="1" width="798" height="458" rx="9" fill="none" stroke="#123324" stroke-width="2"/>
+  <rect width="800" height="38" rx="10" fill="#07130c"/>
+  <circle cx="24" cy="19" r="5" fill="#ff5f56"/>
+  <circle cx="42" cy="19" r="5" fill="#ffbd2e"/>
+  <circle cx="60" cy="19" r="5" fill="#27c93f"/>
+  <text x="400" y="23" text-anchor="middle" fill="#52705f" font-family="monospace" font-size="12">hunter-checklists — bug bounty & recon checklists</text>
+  <text x="36" y="80" fill="#00ff9d" font-family="monospace" font-size="14">$ cat hunter-checklists/README.md</text>
+  <text x="36" y="110" fill="#c9f2d9" font-family="monospace" font-size="13" font-weight="bold"># Bug Bounty & Recon Checklists</text>
+  <text x="36" y="134" fill="#c9f2d9" font-family="monospace" font-size="13">handcrafted checklists, payloads & testing workflows</text>
+  <text x="36" y="170" fill="#00e58a" font-family="monospace" font-size="13">## What's Inside</text>
+  <text x="60" y="196" fill="#ffd166" font-family="monospace" font-size="13">- [ ] Recon & OSINT</text>
+  <text x="60" y="222" fill="#ffd166" font-family="monospace" font-size="13">- [ ] IDOR & Access Control</text>
+  <text x="60" y="248" fill="#ffd166" font-family="monospace" font-size="13">- [ ] XSS</text>
+  <text x="60" y="274" fill="#ffd166" font-family="monospace" font-size="13">- [ ] Auth & Session Testing</text>
+  <text x="60" y="300" fill="#ffd166" font-family="monospace" font-size="13">- [ ] Open Redirects</text>
+  <text x="60" y="326" fill="#ffd166" font-family="monospace" font-size="13">- [ ] Business Logic Flaws</text>
+  <text x="60" y="352" fill="#ffd166" font-family="monospace" font-size="13">- [ ] Report Writing Tips</text>
+  <rect x="36" y="378" width="728" height="46" rx="6" fill="#07130c" stroke="#123324"/>
+  <text x="52" y="407" fill="#52705f" font-family="monospace" font-size="13">2 files · main · built from real-world bug hunting experience</text>
+</svg>

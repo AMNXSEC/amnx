@@ -1,0 +1,114 @@
+{
+  "identity": {
+    "name": "AMNX",
+    "barTitle": "AMNX",
+    "terminalUser": "root",
+    "domain": "amnx",
+    "tagline": "security, recon, web exploitation.",
+    "github": "AMNXSEC",
+    "storagePrefix": "amnx"
+  },
+  "about": {
+    "bio": "Recon-first AppSec researcher focused on web and API trust boundaries, authorization flaws, and automation that makes security testing repeatable.",
+    "extra": "Noise is cheap. Signal takes work."
+  },
+  "links": [
+    {
+      "label": "HackerOne",
+      "url": "https://hackerone.com/amnx"
+    },
+    {
+      "label": "Bugcrowd",
+      "url": "https://bugcrowd.com/amnx"
+    },
+    {
+      "label": "GitHub",
+      "url": "https://github.com/AMNXSEC"
+    },
+    {
+      "label": "Twitter",
+      "url": "https://x.com/amnxsec"
+    }
+  ],
+  "content": {
+    "channel": "https://www.youtube.com/@AMNXSEC",
+    "items": [
+      {
+        "kind": "Shorts",
+        "title": "Top 5 Hacking Books to learn Hacking and penetration testing",
+        "url": "https://www.youtube.com/shorts/Oi3rt7vY3AM",
+        "desc": "Top 5 hacking books for learning hacking and penetration testing."
+      },
+      {
+        "kind": "Shorts",
+        "title": "Top 5 Hacking channel's on YouTube to learn Hacking",
+        "url": "https://www.youtube.com/shorts/ujBqRteWCek",
+        "desc": "Top 5 hacking channels on YouTube for learning hacking."
+      }
+    ]
+  },
+  "work": [
+    {
+      "when": "Present",
+      "title": "Security Researcher",
+      "org": "Independent",
+      "where": "Web security · Bug bounty · Recon",
+      "desc": "Web application attack surface mapping, access control and logic flaws, XSS and client-side abuse, recon pipelines and custom tooling."
+    }
+  ],
+  "projects": [
+    {
+      "name": "Roxy — Recon Automation",
+      "section": "work",
+      "tag": "Python · Recon Automation",
+      "desc": "A Python CLI prototype that orchestrates phased reconnaissance — subdomains, DNS, HTTP, URLs, JavaScript and takeover checks — with JSON config and a Rich terminal UI.",
+      "long": "Roxy runs reconnaissance in repeatable phases: subdomain enumeration, DNS validation, web service analysis, asset classification, URL and content collection, JavaScript analysis, takeover checks, screenshots, a summary, and optional scanning. Each phase runs on its own (-p / --phase) and reads tool toggles from roxy.config.json. This is a v4.1.0 source snapshot; runtime testing and release hardening remain planned work.",
+      "githubRepo": "",
+      "url": "",
+      "shots": [
+        "shots/roxy.svg"
+      ],
+      "stack": [
+        "Python",
+        "Rich",
+        "Recon"
+      ]
+    },
+    {
+      "name": "Roxy-AI",
+      "section": "work",
+      "tag": "AI · Bug Bounty Workflow",
+      "desc": "An AI-assisted bug-bounty workflow: 61 security playbooks, three Roxy recon engines, a mission kernel that tracks each phase, and validation gates before report writing.",
+      "long": "Roxy-AI links a 61-playbook hunting library to the Roxy recon pipeline. A run starts at the elite-recon mode gate and target classification, then Roxy's wild (org-wide), web (single host) or net (IP/ASN/CIDR) engine maps the attack surface. Dispatch maps each finished recon phase to the matching hunt playbooks, which the agent loads in parallel. Ingest merges URL, Burp, ffuf and live-host artifacts into a P0–P3 hunt queue. A SQLite mission kernel tracks SCOPE → RECON → MAP → HUNT → VALIDATE → REPORT, and candidates pass a 7-question validation gate and an evidence-hygiene check before report writing. Roxy does not replace manual access-control or business-logic testing. Source snapshot: local repository, no public remote yet.",
+      "githubRepo": "",
+      "url": "",
+      "shots": [
+        "shots/roxy-ai.svg"
+      ],
+      "stack": [
+        "Python",
+        "SQLite",
+        "AI"
+      ]
+    }
+  ],
+  "talks": [],
+  "wallRepos": [],
+  "siteStack": [
+    {
+      "name": "Vanilla JS",
+      "via": "zero-build frontend"
+    },
+    {
+      "name": "Canvas 2D",
+      "via": "intro + contribution ink"
+    }
+  ],
+  "blog": {
+    "publish": {
+      "repo": "AMNXSEC/amnx",
+      "branch": "main",
+      "path": "blog/posts.json"
+    }
+  }
+}

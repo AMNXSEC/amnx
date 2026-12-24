@@ -1,0 +1,98 @@
+# AMNX
+Security • Recon • Web Exploitation
+## About
+I work at the intersection of web security, recon automation, and offensive thinking.
+My focus is not tool hoarding or buzzwords - it is understanding systems deeply
+enough to break them cleanly.
+I prefer:
+- fewer tools, mastered
+- fewer claims, proven
+- fewer distractions, high execution
+## Current Focus
+- Web application attack surface mapping
+- Access control & logic flaws
+- XSS & client-side abuse
+- Recon pipelines and custom tooling
+> Noise is cheap. Signal takes work.
+## Skills
+Web Security / Recon / Burp Suite / Python / Linux
+## Philosophy
+If you cannot explain an exploit, you do not understand it.
+If you rely on tools, you are replaceable.
+If you rely on fundamentals, you compound.
+## Links
+[GitHub](https://github.com/AMNXSEC)
+[Twitter](https://x.com/amnxsec)
+[HackerOne](https://hackerone.com/amnx)
+# Bug Bounty & Recon Checklists
+A handcrafted collection of web security checklists, payloads, and testing workflows
+built from real-world bug hunting experience.
+## What's Inside
+### Checklists
+- Recon & OSINT
+- IDOR & Access Control
+- XSS (Cross-Site Scripting)
+- Authentication & Session Testing
+- Open Redirects
+- Business Logic Flaws
+- Report Writing Tips
+### Tools
+- Recon automation scripts
+- CLI tools & one-liners
+- Burp Suite configs
+### Resources
+- Writeups & study links
+- Mindmaps & methodology
+- Labs & practice platforms
+## Why This Exists
+To stay focused while testing.
+To learn and improve every day.
+To help others in the hacking grind.
+This repo is my personal recon station - always evolving, always raw.
+# Broken Access Control Checklist
+## Horizontal Privilege Escalation
+- Parameter Tampering:
+  Modify userID, orderID, etc., in URLs/APIs (e.g. /api/orders?userID=123 ->
+  userID=124).
+  Expected Result: Access denied unless resource belongs to the user.
+- Attempt to access another user's resources at the same privilege level:
+  view/edit/delete another user's profile, messages, files.
+- API Role Enforcement:
+  Use a low-privilege token to access another user's data via API
+  (e.g. GET /api/users/456). Expected Result: 403 Forbidden.
+- Impersonation Prevention:
+  Test actions like transferring funds on behalf of another user.
+  Expected Result: Action fails unless explicitly authorized.
+- Test GraphQL object ID manipulation (e.g. user(id: 2)).
+- Interact with objects (carts, profiles) of other users via API.
+## Vertical Privilege Escalation
+- Admin Endpoint Access:
+  Access /admin or /api/admin as a regular user.
+  Expected Result: 403 Forbidden.
+- High-Privilege Actions:
+  Attempt admin actions (e.g. user deletion) as a non-admin.
+  Expected Result: Action blocked.
+- Hardcoded Parameters:
+  Add isAdmin=true to requests.
+  Expected Result: Server ignores unauthorized parameters.
+## IDOR
+- Direct Object References:
+  Access resources via URLs like /file/12345 without ownership.
+  Expected Result: Access denied.
+- Enumeration:
+  Increment object IDs (e.g. 12345 -> 12346) to test unauthorized access.
+  Expected Result: Objects not returned unless owned.
+- API Data Filtering:
+  Call GET /api/files to check if only user-owned files are listed.
+  Expected Result: No cross-user data leakage.
+## API / GraphQL Access Control
+- Role Enforcement:
+  Access role-restricted endpoints (e.g. /api/admin) with a non-admin token.
+  Expected Result: 403 Forbidden.
+- GraphQL Introspection:
+  Run __schema queries to check for sensitive data exposure.
+  Expected Result: Introspection disabled or sanitized.
+- Mass Assignment:
+  Send extra parameters (e.g. "role": "admin") in user update requests.
+  Expected Result: Unauthorized fields ignored.
+- Profile update -> try modifying isStaff, org_id, permissions.
