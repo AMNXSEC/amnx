@@ -96,9 +96,16 @@ The writer has markdown tools, live preview, local draft autosave, edit and dele
 
 ---
 
-## Deploy
+## Deploy (GitHub Pages, free)
 
-This is a static site. Deploy the root directory directly to **GitHub Pages**, **Vercel**, **Netlify**, or **Cloudflare Pages** with no build command needed.
+Live site: `https://amnxsec.github.io/amnx/` (repo `AMNXSEC/amnx`).
+
+1. Push `main` to `https://github.com/AMNXSEC/amnx`.
+2. In **Settings → Pages**, set **Source** to **GitHub Actions** (or **Deploy from a branch → `main` / root**). The workflow in `.github/workflows/pages.yml` also deploys on every push.
+3. Open `https://amnxsec.github.io/amnx/` for the intro and `https://amnxsec.github.io/amnx/site/` for the terminal.
+4. Blog publishing uses the same repo: open the writer, go to **settings**, and add a fine-grained GitHub token with **Contents: read/write** on `AMNXSEC/amnx`.
+
+Run `node scripts/build-data.mjs` before you push when you edit `portfolio.config.json`. All asset links are relative, so the site works on a project subpath (`/<repo>/`) and on a custom domain.
 
 ---
 
