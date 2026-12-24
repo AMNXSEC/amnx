@@ -575,7 +575,7 @@ function blogSpec() {
         ...(post.excerpt ? [{ segments: [[post.excerpt, "t-dim"]], className: "t-post-sub" }] : []),
         ...(post.tags?.length ? [{ segments: [["#" + post.tags.join("  #"), "t-post-tags"]], className: "t-post-sub" }] : []),
       ])
-    : [{ segments: ["no posts yet"], className: "t-dim" }];
+    : [{ segments: [["no posts yet", "t-dim"]] }];
   return {
     cwd: "~/blog",
     branch: null,
@@ -588,7 +588,10 @@ function blogSpec() {
           { segments: [[pad("updated"), "t-key"], [latest || "—", "t-dim"]] },
         ],
       },
-      { cmd: "ls posts/", out },
+      {
+        cmd: "ls posts/",
+        out: [...out, ...(list.length ? [{ segments: [["↳ click a post title to read it · full screen and share are inside", "t-dim"]], className: "t-post-tip" }] : [])],
+      },
       {
         cmd: "blog --new",
         mount(host) {
@@ -869,7 +872,7 @@ function commandKey(event) {
 }
 
 document.addEventListener("keydown", (event) => {
-  if (event.target instanceof Element && event.target.closest(".bw")) return;
+  if (event.target instanceof Element && event.target.closest(".bw, .rm")) return;
   if (!event.repeat) watch?.pressKey(event.code, event.shiftKey);
   if (event.ctrlKey || event.metaKey || event.altKey || !booted) return;
   if (command !== null) {

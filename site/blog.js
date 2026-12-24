@@ -269,23 +269,89 @@ export function createBlog({ content, prefix = "amnx", onChange = () => {} }) {
         if (button.isConnected) button.textContent = old;
       }, 1400);
     };
+    const fallback = () => {
+      const area = make("textarea");
+      area.hidden = true;
+      area.value = text;
+      document.body.append(area);
+      area.select();
+      try {
+        document.execCommand("copy");
+        done();
+      } catch {}
+      area.remove();
+    };
     if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(text).then(done, () => {});
+      navigator.clipboard.writeText(text).then(done, fallback);
       return;
     }
-    const area = make("textarea");
-    area.hidden = true;
-    area.value = text;
-    document.body.append(area);
-    area.select();
-    try {
-      document.execCommand("copy");
-      done();
-    } catch {}
-    area.remove();
+    fallback();
   }
 
-  function renderArticle(host, post) {
+  let reader = null;
+
+  function sharePost(post, button) {
+    const url = `${location.origin}${location.pathname}#blog/${post.slug}`;
+    const data = { title: post.title, text: post.excerpt || post.title, url };
+    if (navigator.share) {
+      navigator.share(data).catch((error) => {
+        if (error?.name !== "AbortError") copyText(url, button);
+      });
+      return;
+    }
+    copyText(url, button);
+  }
+
+  function articleNav(post) {
+    const sorted = [...posts].sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+    const index = sorted.findIndex((item) => item.slug === post.slug);
+    const older = index >= 0 ? sorted[index + 1] : null;
+    const newer = index > 0 ? sorted[index - 1] : null;
+    const nav = make("footer", "article-foot");
+    if (older) {
+      const link = make("a", "article-btn article-prev", `← older · ${older.title}`);
+      link.href = `#blog/${older.slug}`;
+      nav.append(link);
+    }
+    if (newer) {
+      const link = make("a", "article-btn article-next", `newer · ${newer.title} →`);
+      link.href = `#blog/${newer.slug}`;
+      nav.append(link);
+    }
+    return nav;
+  }
+
+  function articleBar(post, { full = false, onClose = null } = {}) {
+    const bar = make("div", "article-bar");
+    const close = full ? make("button", "article-btn", "exit full screen") : make("a", "article-btn", "← all posts");
+    if (full) {
+      close.type = "button";
+      close.title = "exit full screen (Esc)";
+      close.addEventListener("click", () => onClose?.());
+    } else {
+      close.href = "#blog";
+    }
+    const actions = make("div", "article-actions");
+    if (!full) {
+      const screen = make("button", "article-btn", "full screen");
+      screen.type = "button";
+      screen.title = "read this post in full screen";
+      screen.addEventListener("click", () => openReader(post));
+      actions.append(screen);
+    }
+    const share = make("button", "article-btn", "share");
+    share.type = "button";
+    share.title = "share this post";
+    share.addEventListener("click", () => sharePost(post, share));
+    const edit = make("button", "article-btn", "✎ edit post");
+    edit.type = "button";
+    edit.addEventListener("click", () => openWriter(post));
+    actions.append(share, edit);
+    bar.append(close, actions);
+    return bar;
+  }
+
+  function buildArticle(post) {
     const article = make("article", "article");
     const head = make("header", "article-head");
     const meta = make("p", "article-meta");
@@ -301,19 +367,59 @@ export function createBlog({ content, prefix = "amnx", onChange = () => {} }) {
       btn.addEventListener("click", () => copyText(code?.textContent || "", btn));
       pre.append(btn);
     }
-    const foot = make("footer", "article-foot");
-    const back = make("a", "article-btn", "← blog/");
-    back.href = "#blog";
-    const edit = make("button", "article-btn", "✎ edit post");
-    edit.type = "button";
-    edit.addEventListener("click", () => openWriter(post));
-    const copy = make("button", "article-btn", "copy link");
-    copy.type = "button";
-    copy.addEventListener("click", () => copyText(location.href, copy));
-    foot.append(back, edit, copy);
-    article.append(head, body, foot);
-    host.append(article);
-    return () => {};
+    article.append(head, body, articleNav(post));
+    return article;
+  }
+
+  function closeReader() {
+    if (!reader) return;
+    const { overlay, onKey, previous } = reader;
+    reader = null;
+    overlay.remove();
+    document.documentElement.classList.remove("rm-open");
+    document.removeEventListener("keydown", onKey);
+    if (previous?.isConnected) previous.focus?.({ preventScroll: true });
+  }
+
+  function openReader(post) {
+    closeReader();
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const overlay = make("div", "rm");
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "true");
+    overlay.setAttribute("aria-label", post.title);
+    const progress = make("i", "rm-progress");
+    const bar = make("header", "rm-bar");
+    bar.append(articleBar(post, { full: true, onClose: closeReader }));
+    const scroll = make("div", "rm-scroll");
+    const inner = make("div", "rm-inner");
+    inner.append(buildArticle(post));
+    scroll.append(inner);
+    overlay.append(progress, bar, scroll);
+    const onKey = (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeReader();
+      }
+    };
+    const onScroll = () => {
+      const max = scroll.scrollHeight - scroll.clientHeight;
+      progress.style.transform = `scaleX(${max > 0 ? Math.min(1, scroll.scrollTop / max) : 0})`;
+    };
+    scroll.addEventListener("scroll", onScroll, { passive: true });
+    document.addEventListener("keydown", onKey);
+    document.documentElement.classList.add("rm-open");
+    document.body.append(overlay);
+    reader = { overlay, onKey, previous };
+    onScroll();
+    overlay.querySelector(".rm-bar .article-btn")?.focus({ preventScroll: true });
+  }
+
+  function renderArticle(host, post) {
+    const wrap = make("div", "article-wrap");
+    wrap.append(articleBar(post), buildArticle(post));
+    host.append(wrap);
+    return () => closeReader();
   }
 
   let writer = null;
