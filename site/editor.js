@@ -370,22 +370,9 @@ function stackSpec() {
     segments: [["▹ ", "t-key"], [String(fw.title).padEnd(30), "md-code"], [String((fw.items || []).length).padStart(2), "md-num"], ["  areas", "t-dim"]],
   }));
   const languages = stack.languages || [];
-  const maxRepos = Math.max(1, ...languages.map((l) => l.repos || 0));
-  const BAR = 16;
-  const langRows = languages.map((l) => {
-    const filled = l.repos ? Math.max(1, Math.round((l.repos / maxRepos) * BAR)) : 0;
-    return {
-      segments: [
-        ...(l.icon ? [{ icon: l.icon, letter: l.name }, " "] : []),
-        [l.name.padEnd(11), "md-code"],
-        [String(l.repos || 0).padStart(2), "md-num"],
-        ["  ", ""],
-        ["━".repeat(filled), "t-gauge"],
-        ["─".repeat(BAR - filled), "t-gauge-off"],
-        [l.repos === 1 ? "  repo" : "  repos", "t-dim"],
-      ],
-    };
-  });
+  const langRows = languages.map((l) => ({
+    segments: [...(l.icon ? [{ icon: l.icon, letter: l.name }, " "] : []), [l.name, "md-code"]],
+  }));
   const groups = arsenalToolGroups();
   const toolObjs = groups.flatMap((group) => group.tools);
   const toolRows = [];
@@ -814,7 +801,6 @@ function buildArsenalBoard() {
       if (langIcon) label.append(langIcon);
       label.append(make("span", "ars-lang-name", lang.name));
       li.append(label);
-      if (lang.repos) li.append(make("span", "ars-lang-repos", `${lang.repos} repo${lang.repos === 1 ? "" : "s"}`));
       list.append(li);
     }
     panel.append(list);
