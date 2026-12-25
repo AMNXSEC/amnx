@@ -5828,3 +5828,89 @@ button.ars-tool {
     transition: none !important;
   }
 }
+
+
+/* ================= Blog cards — compact, proper size ================= */
+.bp-grid,
+.bp-home-grid {
+  grid-template-columns: repeat(auto-fill, minmax(275px, 1fr));
+  gap: 12px;
+}
+.bp-grid > .bp-card,
+.bp-home-grid > .bp-home-card {
+  min-width: 0;
+}
+.bp-cover {
+  aspect-ratio: 16 / 8.6;
+  margin: -14px -14px 12px;
+  border-radius: 13px 13px 0 0;
+}
+.bp-home-card {
+  padding: 14px;
+}
+.bp-card .bp-link {
+  padding: 14px;
+}
+.bp-home-card .bp-cover {
+  margin: -14px -14px 12px;
+}
+.bp-meta {
+  gap: 6px;
+  margin-bottom: 3px;
+}
+.bp-kind {
+  font-size: 9px;
+  padding: 2px 7px;
+  letter-spacing: 0.09em;
+}
+.bp-meta .ov-date {
+  font-size: 10.5px;
+}
+.bp-card .ov-card-t,
+.bp-home-card .ov-card-t {
+  font-size: 15px;
+  line-height: 1.36;
+  margin: 5px 0 6px;
+}
+.bp-card .ov-card-p,
+.bp-home-card .ov-card-p {
+  font-size: 12.5px;
+  line-height: 1.55;
+  margin: 0 0 10px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.bp-card .ov-card-p {
+  -webkit-line-clamp: 3;
+}
+.bp-home-card .ov-card-p {
+  -webkit-line-clamp: 2;
+}
+.bp-card .ov-chips,
+.bp-home-card .ov-chips {
+  gap: 4px;
+}
+.bp-card .ov-chip,
+.bp-home-card .ov-chip {
+  font-size: 10px;
+  padding: 1px 7px;
+}
+.bp-card .ov-go,
+.bp-home-card .ov-go {
+  margin-top: 10px;
+  font-size: 12.5px;
+}
+.bp-save {
+  top: 9px;
+  right: 9px;
+  width: 28px;
+  height: 28px;
+  font-size: 13px;
+}
+@media (max-width: 620px) {
+  .bp-grid,
+  .bp-home-grid {
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  }
+}

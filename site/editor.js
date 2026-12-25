@@ -1624,7 +1624,7 @@ function buildOverview(host) {
   // Blog teaser — latest 2
   const posts = blog.list();
   const postSec = ovSection("ov-posts", "Latest from the blog", "Full write-ups with evidence, not tweets.");
-  const postGrid = make("div", "ov-grid");
+  const postGrid = make("div", "ov-grid bp-grid bp-home-grid");
   for (const post of posts.slice(0, 2)) {
     const link = make("a", "ov-card bp-home-card");
     link.href = `#read/${post.slug}`;
