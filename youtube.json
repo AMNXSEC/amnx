@@ -1,0 +1,31 @@
+{
+  "channelId": "UCt7807VLgG2ytLDOafp_9fw",
+  "channel": "https://www.youtube.com/@AMNXSEC",
+  "syncedAt": "2026-12-25T10:28:59.163Z",
+  "items": [
+    {
+      "kind": "Video",
+      "title": "Cyber Rocky is going live",
+      "url": "https://www.youtube.com/watch?v=3L5vpD-DYC4",
+      "desc": "Published 2023-08-30",
+      "published": "2023-08-30",
+      "videoId": "3L5vpD-DYC4"
+    },
+    {
+      "kind": "Shorts",
+      "title": "Top 5 Hacking Books to learn Hacking and penetration testing",
+      "url": "https://www.youtube.com/shorts/Oi3rt7vY3AM",
+      "desc": "Published 2021-05-15",
+      "published": "2021-05-15",
+      "videoId": "Oi3rt7vY3AM"
+    },
+    {
+      "kind": "Shorts",
+      "title": "Top 5 Hacking channel's on YouTube to learn Hacking",
+      "url": "https://www.youtube.com/shorts/ujBqRteWCek",
+      "desc": "Published 2021-05-13",
+      "published": "2021-05-13",
+      "videoId": "ujBqRteWCek"
+    }
+  ]
+}

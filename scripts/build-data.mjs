@@ -589,6 +589,25 @@ write(
 );
 write("robots.txt", `User-agent: *\nAllow: /\nSitemap: ${SITE_URL}sitemap.xml\n`);
 
+// YouTube auto-sync (scripts/sync-youtube.mjs → youtube.json), merged with manual items
+let videoItems = [];
+try {
+  const yt = JSON.parse(read("youtube.json"));
+  videoItems = (yt.items || []).map((item) => ({ kind: item.kind || "Video", title: item.title, url: item.url, desc: item.desc || "", published: item.published || "" }));
+} catch {}
+{
+  const seen = new Set(videoItems.map((item) => item.url));
+  for (const item of CONFIG.content?.items || []) {
+    if (item.url && seen.has(item.url)) continue;
+    videoItems.push({ kind: item.kind || "Video", title: item.title, url: item.url, desc: item.desc || "" });
+    if (item.url) seen.add(item.url);
+  }
+}
+const mergedContent = {
+  channel: CONFIG.content?.channel || "",
+  items: videoItems,
+};
+
 const themeThumbs = Object.fromEntries(themes.map((t) => [t.slug, `assets/themes/${t.slug}.svg`]));
 write("site/content.json", {
   owner: OWNER,
@@ -600,7 +619,7 @@ write("site/content.json", {
   themeThumbs,
   work: CONFIG.work || [],
   talks: CONFIG.talks || [],
-  content: CONFIG.content || { channel: "", items: [] },
+  content: mergedContent,
   courses,
   research: CONFIG.research || [],
   arsenal: CONFIG.arsenal || null,

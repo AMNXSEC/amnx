@@ -1356,6 +1356,40 @@ function siteFooter() {
   return foot;
 }
 
+function contributionHeatmap() {
+  const days = snapshot?.contributions?.days || [];
+  if (!days.length) return null;
+  const wrap = make("section", "heat");
+  const head = make("div", "heat-head");
+  head.append(make("h3", "ars-h", "github activity"), make("span", "heat-sum", `${fmt(snapshot.contributions.total)} contributions · ${snapshot.contributions.from} → ${snapshot.contributions.to}`));
+  wrap.append(head);
+  const grid = make("div", "heat-grid");
+  grid.setAttribute("role", "img");
+  grid.setAttribute("aria-label", `GitHub contributions ${snapshot.contributions.from} to ${snapshot.contributions.to}, ${snapshot.contributions.total} total`);
+  const first = new Date(`${days[0].date}T00:00:00Z`);
+  const offset = (first.getUTCDay() + 6) % 7;
+  days.forEach((day, i) => {
+    const slot = i + offset;
+    const cell = make("i", "heat-cell");
+    cell.dataset.l = String(day.level || (day.count ? 1 : 0));
+    cell.style.gridRow = String((slot % 7) + 1);
+    cell.style.gridColumn = String(Math.floor(slot / 7) + 1);
+    cell.title = `${day.date} · ${day.count} contribution${day.count === 1 ? "" : "s"}`;
+    grid.append(cell);
+  });
+  wrap.append(grid);
+  const legend = make("div", "heat-legend");
+  legend.append(make("span", "", "less"));
+  for (let l = 0; l <= 4; l++) {
+    const c = make("i", "heat-cell");
+    c.dataset.l = String(l);
+    legend.append(c);
+  }
+  legend.append(make("span", "", "more"));
+  wrap.append(legend);
+  return wrap;
+}
+
 /* ---------- Home: hero + compact teasers for every section ---------- */
 function buildOverview(host) {
   const rootEl = make("div", "ov");
@@ -1663,6 +1697,8 @@ function renderPage(entry, host) {
     side.append(profileBox);
     layout.append(side);
     root.append(layout);
+    const heat = contributionHeatmap();
+    if (heat) root.append(heat);
   } else if (kind === "page-work") {
     pgHeader(root, { kicker: "// work & projects", title: "Work & projects", sub: "Roles and the tools built along the way." });
     if ((content.work || []).length) {
@@ -1785,6 +1821,19 @@ function renderPage(entry, host) {
       grid.append(a);
     }
     root.append(grid);
+    const sub = make("div", "pg-sub");
+    const copy = make("div", "pg-sub-copy");
+    copy.append(make("b", "", "Follow the research"), make("span", "", "New write-ups sync to RSS automatically — or reach out on any profile above."));
+    const actions = make("div", "pg-sub-actions");
+    const rssLink = make("a", "ov-btn is-primary", "Subscribe via RSS");
+    rssLink.href = "../rss.xml";
+    rssLink.target = "_blank";
+    rssLink.rel = "noopener";
+    const readBlog = make("a", "ov-btn", "Read the blog");
+    readBlog.href = "#blog/";
+    actions.append(rssLink, readBlog);
+    sub.append(copy, actions);
+    root.append(sub);
     root.append(make("p", "ov-note", "Open to research collaboration and responsible disclosure — reach out on any of the profiles above."));
   }
 

@@ -38,3 +38,7 @@ jobs:
           path: .
       - id: deployment
         uses: actions/deploy-pages@v4
+      - name: Retry deploy (transient GitHub Pages error)
+        id: deployment-retry
+        if: failure() && steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v4
