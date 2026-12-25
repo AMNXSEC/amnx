@@ -260,18 +260,6 @@ export function createBlog({ content, prefix = "amnx", onChange = () => {} }) {
     head.append(eyebrow, make("h1", "article-title", post.title));
     if (post.excerpt) head.append(make("p", "article-excerpt", post.excerpt));
 
-    if (post.cover) {
-      const fig = make("figure", "article-cover");
-      const img = make("img");
-      img.src = post.cover;
-      img.alt = `${post.title} cover`;
-      img.loading = "lazy";
-      img.decoding = "async";
-      img.addEventListener("error", () => fig.remove());
-      fig.append(img);
-      head.append(fig);
-    }
-
     if (post.tags?.length) {
       const tagRow = make("div", "article-tags");
       for (const tag of post.tags) tagRow.append(make("span", "article-tag", `#${tag}`));

@@ -913,14 +913,6 @@ function courseCardEl(course, cards) {
   }
   link.dataset.search = `${course.title} ${course.platform || ""} ${course.price || ""} ${course.level || ""} ${course.description || ""} course courses`;
   if (cards) cards.push(link);
-  const media = make("span", "ov-course-cover");
-  const img = make("img");
-  img.src = course.cover || `assets/courses/${course.slug}.svg`;
-  img.alt = `${course.title} cover`;
-  img.loading = "lazy";
-  img.decoding = "async";
-  media.append(img);
-  link.append(media);
   const meta = make("span", "ov-course-meta");
   if (course.platform) meta.append(make("span", "ov-chip", course.platform));
   if (course.price) meta.append(make("span", "ov-chip is-price", course.price));
@@ -1685,18 +1677,6 @@ function buildOverview(host) {
   for (const entry of projectEntries.slice(0, 2)) {
     const project = entry.data;
     const link = card("#work/", `${project.name} ${project.tag || ""} ${(project.stack || []).join(" ")}`);
-    const coverFile = project.images?.[0]?.file;
-    if (coverFile) {
-      const cov = make("span", "home-proj-cover");
-      const img = make("img");
-      img.src = coverFile;
-      img.alt = "";
-      img.loading = "lazy";
-      img.decoding = "async";
-      img.addEventListener("error", () => cov.remove());
-      cov.append(img);
-      link.append(cov);
-    }
     link.append(make("span", "home-proj-tag", project.tag || "Project"));
     link.append(make("h3", "ov-card-t", project.name));
     link.append(make("p", "ov-card-p", project.description || ""));
@@ -1722,17 +1702,6 @@ function buildOverview(host) {
       event.preventDefault();
       openPostReader(post);
     });
-    if (post.cover) {
-      const cov = make("span", "bp-cover");
-      const img = make("img");
-      img.src = post.cover;
-      img.alt = "";
-      img.loading = "lazy";
-      img.decoding = "async";
-      img.addEventListener("error", () => cov.remove());
-      cov.append(img);
-      link.append(cov);
-    }
     const meta = make("span", "bp-meta");
     meta.append(make("span", "bp-kind", post.kind || "Write-up"), make("span", "ov-date", `${blog.formatDate(post.date)} · ${readMinutes(post.body)} min read`));
     link.append(meta);
@@ -1964,12 +1933,6 @@ function renderPage(entry, host) {
     for (const entryP of projectEntries) {
       const project = entryP.data;
       const cardEl = make("article", "pg-project");
-      const cover = make("div", "pg-pcover");
-      const img = make("img");
-      img.src = project.images?.[0]?.file || "shots/roxy.svg";
-      img.alt = `${project.name} cover`;
-      img.loading = "lazy";
-      cover.append(img);
       const body = make("div", "pg-pbody");
       body.append(make("span", "ov-date", project.tag || ""));
       body.append(make("h3", "ov-card-t", project.name));
@@ -1987,7 +1950,7 @@ function renderPage(entry, host) {
         body.append(long, expand);
       }
       ovChips(body, project.stack || []);
-      cardEl.append(cover, body);
+      cardEl.append(body);
       list.append(cardEl);
     }
     if (projectEntries.length) root.append(list);
@@ -2078,17 +2041,6 @@ function renderPage(entry, host) {
         event.preventDefault();
         openPostReader(post);
       });
-      if (post.cover) {
-        const cov = make("span", "bp-cover");
-        const img = make("img");
-        img.src = post.cover;
-        img.alt = "";
-        img.loading = "lazy";
-        img.decoding = "async";
-        img.addEventListener("error", () => cov.remove());
-        cov.append(img);
-        link.append(cov);
-      }
       const meta = make("span", "bp-meta");
       meta.append(make("span", "bp-kind", post.kind || "Write-up"), make("span", "ov-date", `${blog.formatDate(post.date)} · ${readMinutes(post.body)} min read`));
       link.append(meta);

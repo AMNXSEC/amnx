@@ -6706,3 +6706,26 @@ button.ars-tool {
     flex-basis: 100%;
   }
 }
+
+
+/* ---- Non-YouTube cards: no thumbnails (YouTube video cards keep theirs) ---- */
+.pg-project {
+  grid-template-columns: 1fr;
+}
+.pg-pbody {
+  gap: 6px;
+}
+.bp-card .bp-link,
+.bp-home-card {
+  padding: 16px;
+}
+.bp-card .ov-card-p,
+.bp-home-card .ov-card-p {
+  -webkit-line-clamp: 3;
+}
+.home-courses .ov-card {
+  padding: 16px;
+}
+.home-projects .ov-card {
+  padding: 16px;
+}
