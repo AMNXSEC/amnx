@@ -6,7 +6,7 @@
     <atom:link href="https://amnxsec.github.io/amnx/rss.xml" rel="self" type="application/rss+xml"/>
     <description>AMAN (AMNXSEC) — I explore web and API security, investigate how applications handle trust and access, and build tools to make security testing more effective.</description>
     <language>en</language>
-    <lastBuildDate>Fri, 25 Dec 2026 11:48:06 GMT</lastBuildDate>
+    <lastBuildDate>Fri, 25 Dec 2026 12:37:05 GMT</lastBuildDate>
     <item>
       <title>Authentication Testing: Sessions, Tokens and</title>
       <link>https://amnxsec.github.io/amnx/site/#read/authentication-testing-sessions-tokens-mfa</link>

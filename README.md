@@ -2,7 +2,7 @@
 
 Personal site of AMAN — independent security researcher, AMNXSEC · India.
 
-Application Security Research. Built Through Curiosity. Static site with a clean normal mode, an optional terminal mode, a blog, projects, courses and 9 color themes (default: black + muted crimson). No build step. Pure HTML, CSS, and ES modules.
+Application Security Research. Built Through Curiosity. Static site with a clean normal mode, an optional terminal mode, a blog, projects, courses and 15 color themes (default: black + muted crimson). No build step. Pure HTML, CSS, and ES modules.
 
 Live: **https://amnxsec.github.io/amnx/**
 
@@ -10,7 +10,7 @@ Live: **https://amnxsec.github.io/amnx/**
 
 Home is a compact overview (hero + teasers); every navbar item opens its own full page: `#about/`, `#work/`, `#blog/`, `#content/`, `#courses/`, `#arsenal/`, `#contact/`. Terminal mode stays one click away.
 
-- **intro** — code wall landing page with 9 themes (`:theme`).
+- **intro** — code wall landing page with 15 themes (`:theme`).
 - **about** — story, focus areas, research interests, roles, links and portrait (x.com/amnxsec).
 - **hunt** — projects and workflow shots.
 - **work/** — Roxy and Roxy-AI workflow notes.
@@ -50,7 +50,7 @@ Home is a compact overview (hero + teasers); every navbar item opens its own ful
 - **YouTube auto-sync**: `node scripts/sync-youtube.mjs` reads the channel RSS (`content.channelId`) into `youtube.json`; the build merges it with manual `content.items`. Workflow `.github/workflows/sync-youtube.yml` runs daily (and manual dispatch) → commits → Pages redeploys. Video cards show lazy YouTube thumbnails and open a lightbox player (no iframe until clicked).
 - **Analytics (optional, free)**: set `analytics.goatcounter` in `portfolio.config.json` to your GoatCounter site code (e.g. `amnxsec`); the build injects the cookieless script into both HTML shells.
 - **Motion**: page fade/slide, scroll-reveal, typewriter kicker, tab chip cascade + tesseract pulse, nav underline draw, scroll progress, hover CRT flicker, pointer spotlight cards — all disabled under `prefers-reduced-motion`.
-- **Contrast**: `--dim` colors tuned to ≥5:1 on all 9 themes.
+- **Contrast**: `--dim` colors tuned to ≥5:1 on all 15 themes.
 - **Performance**: the terminal engine (`watch/worm/wheel/terminal/lightbox/xray/archive`) is lazy-loaded with dynamic `import()` only when terminal mode opens — the overview/pages load just `editor.js + bar + tip + blog + markdown + artifacts`.
 - **Deploy reliability**: `pages.yml` retries the deploy step once on transient GitHub Pages failures.
 

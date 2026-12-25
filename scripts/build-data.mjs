@@ -140,6 +140,12 @@ const THEME_DEFS = [
   T("Hex", "Violet exploit shell", false, "#0a0710", "#e4d8f7", "#b26bff", "#c77dff", "#ffd6a5", "#ff6ec7", "#6ee7ff", "#9d8cff", "#87799f"),
   T("Ransom", "Pink payload on black", false, "#0d0710", "#f2d9ee", "#ff2fb3", "#ff5cc8", "#ffd166", "#ff7a59", "#4fd1ff", "#c9a0e8", "#97768f"),
   T("Cobalt", "Blue team terminal", false, "#060b14", "#d8e6ff", "#4c8dff", "#6aa7ff", "#9be7ff", "#ffb86b", "#6ee7b7", "#b39ddb", "#71829b"),
+  T("Synthwave", "Neon dusk on violet", false, "#0b0614", "#f5e9ff", "#ff4fd8", "#e879f9", "#ffd166", "#ff6b9d", "#5ce1e6", "#a78bfa", "#9b7fb8"),
+  T("Toxic", "Acid lime on black", false, "#060a03", "#ebffd6", "#a3ff12", "#b6ff3b", "#ffe066", "#ff9f6b", "#4ade80", "#7dd3fc", "#7f9a63"),
+  T("Abyss", "Deep teal ocean", false, "#040a0e", "#d9fbf7", "#2dd4bf", "#5eead4", "#7dd3fc", "#fde68a", "#38bdf8", "#a5b4fc", "#6b9799"),
+  T("Indigo", "Midnight indigo and ice", false, "#070818", "#e0e7ff", "#818cf8", "#a5b4fc", "#bae6fd", "#f0abfc", "#7dd3fc", "#c4b5fd", "#8f97c2"),
+  T("Bloodmoon", "Ember orange on black", false, "#0b0604", "#ffe9dd", "#ff7a3d", "#ff9a5c", "#ffd166", "#ffa37a", "#7dd3fc", "#c4b5fd", "#a3806f"),
+  T("Onyx", "Monochrome terminal", false, "#080808", "#f5f5f5", "#d4d4d8", "#e5e5e5", "#bdbdbd", "#d4d4d8", "#ffffff", "#a3a3a3", "#9e9e9e"),
   T("Dossier", "Leaked docs on paper", true, "#f4f0e6", "#16231b", "#0a7a4a", "#0a6b4a", "#8a5a1a", "#b4532a", "#2c5d8a", "#5a4a8a", "#5d6960"),
 ];
 const shade = (hex, f) =>
