@@ -1544,8 +1544,9 @@ function youtubeChannelCard(compact = false) {
     cell.append(make("b", "", value), make("span", "", label));
     stats.append(cell);
   };
-  addStat(count(info?.subscribers), "Subscribers");
-  addStat(count(info?.views), compact ? "Views" : "Lifetime views");
+  const plus = (value) => (value ? `${value}+` : "");
+  addStat(plus(count(info?.subscribers)), "Subscribers");
+  addStat(plus(count(info?.views)), compact ? "Views" : "Lifetime views");
   addStat(count(info?.videos), "Videos");
   main.append(stats);
   card.append(avatar, main);
@@ -2206,10 +2207,10 @@ function renderPage(entry, host) {
     pgHeader(root, { kicker: "// youtube", title: "Content", sub: channel ? `Videos and shorts — ${channel.replace(/^https:\/\//, "")}` : "Videos and shorts." });
     root.append(youtubeChannelCard(false));
     const kinds = [...new Set(items.map((item) => item.kind || "Video"))];
-    const filters = make("div", "pg-filters");
-    const countEl = make("p", "pg-count", `Showing all ${items.length} video${items.length === 1 ? "" : "s"}`);
+    const filters = make("div", "pg-filters content-filters");
+    const countEl = make("p", "pg-count content-count", `Showing all ${items.length} video${items.length === 1 ? "" : "s"}`);
     countEl.setAttribute("role", "status");
-    const grid = make("div", "ov-grid");
+    const grid = make("div", "ov-grid home-content content-grid");
     const videoCards = [];
     for (const item of items) {
       const cardEl = videoCard(item, null);
@@ -2230,25 +2231,25 @@ function renderPage(entry, host) {
         }
       }
       for (const b of filters.querySelectorAll(".pg-filter")) b.classList.toggle("is-on", b.dataset.kind === (kind || ""));
-      countEl.textContent = kind ? `Showing ${shown} ${kind.toLowerCase()}${shown === 1 ? "" : "s"}` : `Showing all ${items.length} video${items.length === 1 ? "" : "s"}`;
+      countEl.textContent = kind
+        ? `Showing ${shown} ${kind.toLowerCase()}${shown === 1 || /s$/i.test(kind) ? "" : "s"}`
+        : `Showing all ${items.length} video${items.length === 1 ? "" : "s"}`;
     };
     filters.addEventListener("click", (event) => {
       const btn = event.target instanceof Element ? event.target.closest(".pg-filter") : null;
       if (btn) applyKind(btn.dataset.kind || "");
     });
-    if (kinds.length > 1) {
-      const allBtn = make("button", "pg-filter is-on", `all · ${items.length}`);
-      allBtn.type = "button";
-      allBtn.dataset.kind = "";
-      filters.append(allBtn);
-      for (const kind of kinds) {
-        const btn = make("button", "pg-filter", kind);
-        btn.type = "button";
-        btn.dataset.kind = kind;
-        filters.append(btn);
-      }
-      root.append(filters, countEl);
+    const allBtn = make("button", "pg-filter is-on", `all · ${items.length}`);
+    allBtn.type = "button";
+    allBtn.dataset.kind = "";
+    filters.append(allBtn);
+    for (const kind of kinds) {
+      const btn = make("button", "pg-filter", kind);
+      btn.type = "button";
+      btn.dataset.kind = kind;
+      filters.append(btn);
     }
+    root.append(filters, countEl);
     if (items.length) root.append(grid);
     else root.append(make("p", "ov-nohit", "No videos yet."));
   } else if (kind === "page-courses") {

@@ -6576,3 +6576,63 @@ button.ars-tool {
     transition: none !important;
   }
 }
+
+
+/* ---- Content page: compact filters + video cards ---- */
+.content-filters {
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.content-filters .pg-filter {
+  font-size: 10.5px;
+  padding: 4px 10px;
+}
+.content-count {
+  margin: 0 0 14px;
+}
+.content-grid {
+  grid-template-columns: repeat(auto-fill, minmax(275px, 1fr));
+  gap: 12px;
+  margin-top: 0;
+}
+.content-grid .ov-video {
+  padding: 14px;
+}
+.content-grid .ov-vthumb {
+  margin: -14px -14px 11px;
+  aspect-ratio: 16 / 8.6;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 13px 13px 0 0;
+}
+.content-grid .ov-vplay {
+  width: 34px;
+  height: 34px;
+  font-size: 12px;
+}
+.content-grid .ov-date {
+  font-size: 10.5px;
+}
+.content-grid .ov-card-t {
+  margin: 4px 0 5px;
+  font-size: 14.5px;
+  line-height: 1.35;
+}
+.content-grid .ov-card-p {
+  margin: 0 0 8px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.content-grid .ov-go {
+  margin-top: 8px;
+  font-size: 12px;
+}
+@media (max-width: 560px) {
+  .content-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,6 +1,6 @@
 {
  "owner": "AMNXSEC",
- "fetchedAt": "2026-12-25T11:40:58.607Z",
+ "fetchedAt": "2026-12-25T11:48:06.537Z",
  "about": {
   "repo": "AMNXSEC",
   "name": "AMAN",
@@ -553,13 +553,6 @@
    "subscribeUrl": "https://www.youtube.com/@AMNXSEC?sub_confirmation=1"
   },
   "items": [
-   {
-    "kind": "Video",
-    "title": "Cyber Rocky is going live",
-    "url": "https://www.youtube.com/watch?v=3L5vpD-DYC4",
-    "desc": "Published 2023-08-30",
-    "published": "2023-08-30"
-   },
    {
     "kind": "Shorts",
     "title": "Top 5 Hacking Books to learn Hacking and penetration testing",
