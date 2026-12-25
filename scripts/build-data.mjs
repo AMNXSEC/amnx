@@ -338,11 +338,79 @@ const aboutLines = [
   ...CONFIG.links.filter((l) => !l.url.startsWith("mailto:")).map((l) => `[${l.label}](${l.url})`),
 ];
 const about = { repo: OWNER, lines: aboutLines };
+// Blog posts: one markdown file per post in blog/posts/*.md (written by the
+// Sveltia CMS admin panel, or by hand). The legacy blog/posts.json list is
+// only a fallback — markdown posts win on slug conflicts.
+function parseScalar(value) {
+  const v = String(value).trim();
+  if (v.startsWith('"') && v.endsWith('"')) {
+    try {
+      return JSON.parse(v);
+    } catch {}
+  }
+  if (v.startsWith("'") && v.endsWith("'")) return v.slice(1, -1).replace(/''/g, "'");
+  if (v.startsWith("[") && v.endsWith("]")) {
+    const inner = v.slice(1, -1).trim();
+    return inner ? inner.split(",").map((item) => parseScalar(item)) : [];
+  }
+  return v;
+}
+
+function parseFrontmatter(text) {
+  const match = String(text).match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);
+  if (!match) return { fm: {}, body: String(text) };
+  const fm = {};
+  let listKey = null;
+  for (const line of match[1].split(/\r?\n/)) {
+    const item = line.match(/^\s+-\s+(.*)$/);
+    if (item && listKey) {
+      if (!Array.isArray(fm[listKey])) fm[listKey] = [];
+      fm[listKey].push(parseScalar(item[1]));
+      continue;
+    }
+    const kv = line.match(/^([\w-]+):\s*(.*)$/);
+    if (!kv) continue;
+    listKey = kv[2].trim() === "" ? kv[1] : null;
+    fm[kv[1]] = kv[2].trim() === "" ? [] : parseScalar(kv[2]);
+  }
+  return { fm, body: text.slice(match[0].length) };
+}
+
+function readMarkdownPosts() {
+  const dir = path.join(ROOT, "blog", "posts");
+  if (!fs.existsSync(dir)) return [];
+  return fs
+    .readdirSync(dir)
+    .filter((name) => name.toLowerCase().endsWith(".md"))
+    .sort()
+    .flatMap((name) => {
+      const { fm, body } = parseFrontmatter(read(`blog/posts/${name}`));
+      const title = String(fm.title || "").trim();
+      if (!title) return [];
+      const date = String(fm.date || TODAY).slice(0, 10);
+      const tags = Array.isArray(fm.tags) ? fm.tags.map(String).filter(Boolean) : String(fm.tags || "").split(",").map((t) => t.trim()).filter(Boolean);
+      return [{
+        slug: name.replace(/\.md$/i, ""),
+        title,
+        date,
+        tags,
+        excerpt: String(fm.excerpt || "").trim(),
+        body: body.replace(/^\n+/, ""),
+        updated: String(fm.updated || date),
+      }];
+    });
+}
+
 let blogPosts = [];
 try {
   const blogFile = readJson("blog/posts.json");
   blogPosts = Array.isArray(blogFile) ? blogFile : blogFile.posts || [];
 } catch {}
+{
+  const bySlug = new Map(blogPosts.map((post) => [post.slug, post]));
+  for (const post of readMarkdownPosts()) bySlug.set(post.slug, post);
+  blogPosts = [...bySlug.values()].sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")) || String(b.updated || "").localeCompare(String(a.updated || "")));
+}
 const themeThumbs = Object.fromEntries(themes.map((t) => [t.slug, `assets/themes/${t.slug}.svg`]));
 write("site/content.json", {
   owner: OWNER,

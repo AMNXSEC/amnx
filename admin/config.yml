@@ -1,0 +1,54 @@
+# Sveltia CMS configuration — blog admin panel at /admin/
+# Docs: https://sveltiacms.app/docs
+backend:
+  name: github
+  repo: AMNXSEC/amnx
+  branch: main
+  # TODO(one-time setup): replace the placeholder below with your deployed
+  # sveltia-cms-auth Cloudflare Worker URL (no trailing path), exactly as in
+  # https://github.com/sveltia/sveltia-cms-auth — see README.md
+  # "Blog admin (Sveltia CMS)" for the step-by-step. Until then, sign-in
+  # from this panel will fail (by design — no worker, no login).
+  base_url: https://sveltia-cms-auth.YOUR-SUBDOMAIN.workers.dev
+
+site_url: https://amnxsec.github.io/amnx/
+display_url: https://amnxsec.github.io/amnx/
+
+# Uploaded images are committed to blog/assets/ in the repo.
+media_folder: blog/assets
+public_folder: /amnx/blog/assets
+
+collections:
+  - name: posts
+    label: Posts
+    folder: blog/posts
+    create: true
+    slug: "{{slug}}"
+    summary: "{{title}} · {{date}}"
+    format: frontmatter
+    fields:
+      - label: Title
+        name: title
+        widget: string
+      - label: Publish date
+        name: date
+        widget: datetime
+        date_format: YYYY-MM-DD
+        time_format: false
+        required: false
+      - label: Tags
+        name: tags
+        widget: list
+        required: false
+      - label: Excerpt
+        name: excerpt
+        widget: text
+        required: false
+      - label: Updated
+        name: updated
+        widget: hidden
+        required: false
+      - label: Body
+        name: body
+        widget: markdown
+        required: false

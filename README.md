@@ -14,7 +14,7 @@ Live: **https://amnxsec.github.io/amnx/**
 - **work/** — Roxy and Roxy-AI workflow notes.
 - **arsenal/** — curated languages, tools, and skills.
 - **content/** — YouTube shorts and videos.
-- **blog/** — posts stored in `blog/posts.json`, with a reader view and a write/edit tool.
+- **blog/** — posts as markdown files in `blog/posts/`, with a read-only reader view. Writing happens in the Sveltia CMS admin panel at `/admin/` (see below).
 - **themes/** — theme picker.
 
 ## Profile
@@ -55,9 +55,21 @@ node scripts/build-data.mjs
 
 This updates `site/content.json`, the themes, the wall, and the HTML/JS data fields offline. Use `node scripts/build-data.mjs --fetch-github` only if you have the GitHub CLI (`gh`) set up and want fresh GitHub stats.
 
-Blog posts live in `blog/posts.json` as `{ "slug", "title", "date", "tags", "excerpt", "body", "updated" }`. `body` is markdown. Image upload writes to `blog/assets/`.
+Blog posts are one markdown file per post in `blog/posts/<slug>.md` (YAML frontmatter: `title`, `date`, `tags`, `excerpt`, `updated`; body below the frontmatter). `scripts/build-data.mjs` bakes them into `site/content.json` — locally, and in CI on every deploy — so a new commit appears on the site automatically. The legacy `blog/posts.json` is now an empty fallback and can be ignored. Uploaded images go to `blog/assets/`.
 
-**Owner-only writer:** visitors only see the read-only blog — no write or edit buttons. To unlock the writer in *your* browser, open the unlinked bookmark `https://amnxsec.github.io/amnx/site/#blog/write` once, then paste a fine-grained GitHub token with **Contents: read/write** on `AMNXSEC/amnx` into writer **settings** and save. From then on, the write/edit buttons appear only in that browser (they are stored in local storage and never committed; use **settings → lock this browser** to forget them on a shared machine). Publishing still requires that token — the hidden UI alone grants nothing.
+### Blog admin (Sveltia CMS, GitHub sign-in)
+
+Publishing is done in the [Sveltia CMS](https://sveltiacms.app) admin panel at `https://amnxsec.github.io/amnx/admin/` — a visual editor that signs you in with **GitHub** (no token to paste anywhere) and commits the markdown file straight to `AMNXSEC/amnx`. Visitors only ever see the read-only blog; there are no write/edit buttons on the public site.
+
+One-time setup (~10 minutes, needs your Cloudflare + GitHub logins — the panel cannot sign in until this is done):
+
+1. **Deploy the free auth worker:** create a free [Cloudflare](https://dash.cloudflare.com/sign-up) account, then deploy [sveltia-cms-auth](https://github.com/sveltia/sveltia-cms-auth) to Cloudflare Workers (the repo's one-click *Deploy to Cloudflare Workers* button, or clone + `wrangler deploy`). Note your worker URL, e.g. `https://sveltia-cms-auth.<you>.workers.dev`. Free plan is enough.
+2. **Register a GitHub App:** follow Step 2 of the [authenticator README](https://github.com/sveltia/sveltia-cms-auth#step-2-register-the-worker-as-a-github-app) (it pre-fills Contents/Pull-requests write permissions). Set the redirect URI to `<YOUR_WORKER_URL>/callback`, create the app, generate a client secret, and **install the app on this repo only** (`AMNXSEC/amnx`).
+3. **Configure the worker:** in the Cloudflare dashboard for the worker → Settings → Variables and Secrets, add `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` (mark the secret), plus `ALLOWED_DOMAINS` = `amnxsec.github.io` (add `localhost` only if you want to sign in from a local dev server). Save/deploy.
+4. **Point the panel at the worker:** edit `admin/config.yml` and replace the `base_url` placeholder with your worker URL, then publish (double-click `publish.bat`, or `./publish.sh`).
+5. Open `/admin/`, click **Login with GitHub**, and authorize the app. Write a post, publish — the CMS commits `blog/posts/<slug>.md`, the Pages workflow rebuilds `site/content.json`, and the post is live within a minute.
+
+You can also write posts by hand: create a markdown file in `blog/posts/` using an existing post as the template, then publish as usual.
 
 ## Project structure
 
@@ -65,8 +77,10 @@ Blog posts live in `blog/posts.json` as `{ "slug", "title", "date", "tags", "exc
 |---|---|
 | `portfolio.config.json` | Main data file for the site |
 | `scripts/build-data.mjs` | Syncs config and blog posts into `site/content.json` and assets |
-| `blog/posts.json` | Blog post source |
-| `site/` | Terminal editor, blog reader/writer, themes (`/site/`) |
+| `blog/posts/*.md` | Blog posts (one markdown file per post, written via `/admin/`) |
+| `blog/posts.json` | Legacy fallback post list (empty; superseded by `blog/posts/*.md`) |
+| `admin/` | Sveltia CMS admin panel (`/admin/`, GitHub sign-in) |
+| `site/` | Terminal editor, read-only blog reader, themes (`/site/`) |
 | `site/shots/` | Project workflow images |
 | `site/assets/blog/` | Blog diagrams |
 | `index.html`, `glimpse.js`, `glimpse.css` | Intro page with code wall |

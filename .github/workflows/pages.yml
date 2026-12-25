@@ -22,6 +22,14 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      # Bake blog posts (blog/posts/*.md, written by the Sveltia CMS admin
+      # panel) and portfolio data into site/content.json so CMS commits
+      # deploy without a manual local build.
+      - name: Build site data
+        run: node scripts/build-data.mjs
       - uses: actions/configure-pages@v5
         with:
           enablement: true
