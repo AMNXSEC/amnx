@@ -157,7 +157,7 @@ const entries = [
   { id: "themes", label: "themes/", kind: "themes", tile: "themes" },
   ...workProjects,
 ];
-const items = entries.filter((entry) => !entry.parent && entry.section !== "work").map((entry) =>
+const items = entries.filter((entry) => !entry.parent && entry.section !== "work" && entry.kind !== "overview").map((entry) =>
   entry.kind === "project" ? { entry, label: entry.label, src: entry.data.images[0]?.file, pushed: entry.data.pushed } : { entry, label: entry.label, tile: entry.tile },
 );
 
@@ -599,6 +599,8 @@ function blogSpec() {
   };
 }
 
+let ovSpy = null; // cleanup fn for the overview scroll-spy listener
+
 function buildOverview(host) {
   const rootEl = make("div", "ov");
   const cards = [];
@@ -631,12 +633,13 @@ function buildOverview(host) {
     if (target) goTo(target);
   };
 
-  // Hero
+  // Hero — intro on the left, glossy profile card (intro + social handles) on the right
   const heroEl = make("div", "ov-hero");
+  const heroMain = make("div", "ov-hero-main");
   const work0 = (content.work || [])[0];
-  heroEl.append(make("p", "ov-kicker", work0 ? `// ${work0.title} · ${work0.org}` : `// ${about.name}`));
-  heroEl.append(make("h1", "ov-title", about.bio[1] || about.name));
-  heroEl.append(make("p", "ov-sub", about.bio[0] || ""));
+  heroMain.append(make("p", "ov-kicker", work0 ? `// ${work0.title} · ${work0.org}` : `// ${about.name}`));
+  heroMain.append(make("h1", "ov-title", about.bio[1] || about.name));
+  heroMain.append(make("p", "ov-sub", about.bio[0] || ""));
   const ctas = make("div", "ov-ctas");
   const blogBtn = make("button", "ov-btn is-primary", "Read the blog →");
   blogBtn.type = "button";
@@ -648,21 +651,54 @@ function buildOverview(host) {
   termBtn.type = "button";
   termBtn.addEventListener("click", () => goEntry("about"));
   ctas.append(blogBtn, workBtn, termBtn);
-  heroEl.append(ctas);
+  heroMain.append(ctas);
 
-          const stats = make("div", "ov-stats");
-          for (const [value, label] of [
-            [String(content.projects.length), "Projects"],
-            [String(blog.list().length), "Blog posts"],
-            [String(themes.length), "Color themes"],
-            [snapshot.hacker?.handle ? `@${snapshot.hacker.handle}` : about.name, "HackerOne · Bugcrowd"],
-          ]) {
-            const stat = make("span", "ov-stat");
-            stat.append(make("b", "", value), make("span", "", label));
-            stats.append(stat);
-          }
-          heroEl.append(stats);
-          rootEl.append(heroEl);
+  const stats = make("div", "ov-stats");
+  for (const [value, label] of [
+    [String(content.projects.length), "Projects"],
+    [String(blog.list().length), "Blog posts"],
+    [String(themes.length), "Color themes"],
+    [snapshot.hacker?.handle ? `@${snapshot.hacker.handle}` : about.name, "HackerOne · Bugcrowd"],
+  ]) {
+    const stat = make("span", "ov-stat");
+    stat.append(make("b", "", value), make("span", "", label));
+    stats.append(stat);
+  }
+  heroMain.append(stats);
+  heroEl.append(heroMain);
+
+  // Glossy profile card: only the intro + social handles
+  const profileCard = make("aside", "ov-pcard");
+  profileCard.setAttribute("aria-label", "Profile");
+  const cardHead = make("div", "ov-pcard-head");
+  cardHead.append(make("span", "ov-pcard-glyph", ">_"));
+  const cardName = make("div");
+  cardName.append(make("h2", "ov-pcard-name", about.name));
+  if (work0) cardName.append(make("p", "ov-pcard-role", `${work0.title} · ${work0.org}`));
+  cardHead.append(cardName);
+  profileCard.append(cardHead);
+  profileCard.append(make("p", "ov-pcard-bio", about.bio[0] || ""));
+  const handleOf = (label, url) => {
+    const seg = String(url).split("/").filter(Boolean).pop() || label;
+    return seg.startsWith("@") ? seg : `@${seg}`;
+  };
+  const socials = [...about.links.map((link) => [link.name, link.url]), ...(content.content?.channel ? [["YouTube", content.content.channel]] : [])];
+  if (socials.length) {
+    const handles = make("ul", "ov-pcard-handles");
+    for (const [label, url] of socials) {
+      const item = make("li");
+      const anchor = make("a", "ov-pcard-handle");
+      anchor.href = url;
+      anchor.target = "_blank";
+      anchor.rel = "noopener me";
+      anchor.append(make("span", "ov-pcard-site", label), make("span", "ov-pcard-id", handleOf(label, url)));
+      item.append(anchor);
+      handles.append(item);
+    }
+    profileCard.append(handles);
+  }
+  heroEl.append(profileCard);
+  rootEl.append(heroEl);
 
           // Profile dossier — same facts as the terminal `whoami` view
           const hacker = snapshot.hacker || {};
@@ -754,7 +790,7 @@ function buildOverview(host) {
           const contentItems = content.content?.items || [];
           if (contentItems.length) {
             const channel = content.content?.channel || "";
-            const contentSec = section(null, "Content", channel ? `Videos and shorts — ${channel.replace(/^https:\/\//, "")}` : "Videos and shorts.");
+            const contentSec = section("ov-content", "Content", channel ? `Videos and shorts — ${channel.replace(/^https:\/\//, "")}` : "Videos and shorts.");
             const contentGrid = make("div", "ov-grid");
             for (const item of contentItems) {
               const link = card(item.url || "#", `${item.kind || ""} ${item.title} ${item.desc || ""} youtube video`);
@@ -824,6 +860,38 @@ function buildOverview(host) {
           };
           input.addEventListener("input", applyFilter);
   host.append(rootEl);
+
+  // Scroll-spy: highlight the navbar link of whichever section is at the top
+  // line. Single geometry-based source of truth (no observer conflicts).
+  if (ovSpy) ovSpy();
+  const navLinks = new Map(Array.from(document.querySelectorAll(".ovnav [data-ovlink]"), (link) => [link.getAttribute("href").slice(1), link]));
+  const setActive = (id) => {
+    for (const link of navLinks.values()) link.classList.toggle("is-active", link.getAttribute("href").slice(1) === id);
+  };
+  const onScroll = () => {
+    // At the very bottom the last section may never cross the top line —
+    // highlight it directly.
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+      const last = [...navLinks.keys()].at(-1);
+      if (last) setActive(last);
+      return;
+    }
+    let best = "";
+    let bestTop = -Infinity;
+    for (const id of navLinks.keys()) {
+      const el = document.getElementById(id);
+      if (!el) continue;
+      const top = el.getBoundingClientRect().top;
+      if (top <= 120 && top > bestTop) {
+        best = id;
+        bestTop = top;
+      }
+    }
+    if (best) setActive(best);
+  };
+  ovSpy = () => window.removeEventListener("scroll", onScroll, { passive: true, capture: true });
+  window.addEventListener("scroll", onScroll, { passive: true, capture: true });
+  onScroll();
 }
 
 function textOf(entry) {
@@ -883,6 +951,7 @@ function open(entry, force = false) {
   watch?.setText(textOf(entry));
   bar.setView(barView(entry));
   document.body.classList.toggle("is-normal", entry.kind === "overview");
+  document.documentElement.classList.toggle("is-normal", entry.kind === "overview");
   if (ovBack) ovBack.hidden = entry.kind === "overview";
   if (entry.kind === "project") {
     const project = entry.data;
