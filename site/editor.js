@@ -738,10 +738,19 @@ const arsenalToolGroups = () => {
 };
 
 function toolChip(tool) {
-  const chip = make("span", "ars-tool");
+  const chip = make("button", "ars-tool");
+  chip.type = "button";
+  chip.title = `Copy “${tool.name}”`;
+  chip.setAttribute("aria-label", `${tool.name} — copy name`);
   const toolIcon = iconSvg(tool.icon, "ars-tool-icon");
   if (toolIcon) chip.append(toolIcon);
   chip.append(make("span", "", tool.name));
+  chip.addEventListener("click", () => {
+    copyToClipboard(tool.name, `Copied “${tool.name}”`);
+    chip.classList.add("is-copied");
+    clearTimeout(chip._t);
+    chip._t = setTimeout(() => chip.classList.remove("is-copied"), 900);
+  });
   return chip;
 }
 
@@ -756,10 +765,12 @@ function buildArsenalBoard() {
   const tabButtons = [];
   const panels = [];
 
-  const addTab = (id, label, fill) => {
+  const addTab = (id, label, fill, count = 0) => {
     const tab = make("button", "ars-tab");
     tab.type = "button";
     tab.dataset.tab = id;
+    tab.dataset.tabName = label;
+    if (count) tab.dataset.count = String(count);
     tab.setAttribute("role", "tab");
     tab.setAttribute("aria-selected", "false");
     tab.textContent = label;
@@ -814,7 +825,7 @@ function buildArsenalBoard() {
       list.append(li);
     }
     panel.append(list);
-  });
+  }, (stack?.languages || []).length);
 
   // One tab per tool category
   for (const group of arsenalToolGroups()) {
@@ -822,7 +833,7 @@ function buildArsenalBoard() {
       const list = make("div", "ars-tools");
       for (const tool of group.tools) list.append(toolChip(tool));
       panel.append(list);
-    });
+    }, group.tools.length);
   }
 
   tabs.addEventListener("click", (event) => {
@@ -891,6 +902,80 @@ function courseCardEl(course, cards) {
   if (course.description) link.append(make("p", "ov-card-p", course.description));
   link.append(make("span", `ov-go${soon ? " is-soon" : ""}`, soon ? "Coming soon" : "View course ↗"));
   return link;
+}
+
+/* ---------- Toast + clipboard + count-up helpers ---------- */
+let toastTimer = 0;
+
+function showToast(text) {
+  let el = document.querySelector(".toast");
+  if (!el) {
+    el = make("div", "toast");
+    el.setAttribute("role", "status");
+    el.setAttribute("aria-live", "polite");
+    document.body.append(el);
+  }
+  el.textContent = text;
+  el.classList.add("is-on");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("is-on"), 1700);
+}
+
+function fallbackCopy(text, done) {
+  const area = document.createElement("textarea");
+  area.value = text;
+  area.setAttribute("readonly", "");
+  area.style.position = "fixed";
+  area.style.opacity = "0";
+  document.body.append(area);
+  area.select();
+  try {
+    document.execCommand("copy");
+    done();
+  } catch {}
+  area.remove();
+}
+
+function copyToClipboard(text, ok = "Copied ✓") {
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(text).then(
+      () => showToast(ok),
+      () => fallbackCopy(text, () => showToast(ok)),
+    );
+  } else {
+    fallbackCopy(text, () => showToast(ok));
+  }
+}
+
+function setupCounters(root) {
+  const els = [...root.querySelectorAll(".pg-stats [data-count]")];
+  if (!els.length) return;
+  const finish = (el) => {
+    el.textContent = el.dataset.count;
+  };
+  if (reduced.matches || !("IntersectionObserver" in window)) {
+    els.forEach(finish);
+    return;
+  }
+  const io = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      io.unobserve(entry.target);
+      const el = entry.target;
+      const target = Number(el.dataset.count) || 0;
+      const start = performance.now();
+      const ms = 620;
+      const tick = (now) => {
+        if (!el.isConnected) return;
+        const t = Math.min(1, (now - start) / ms);
+        el.textContent = String(Math.round(target * (1 - (1 - t) * (1 - t) * (1 - t))));
+        if (t < 1) requestAnimationFrame(tick);
+        else finish(el);
+      };
+      requestAnimationFrame(tick);
+    }
+  }, { threshold: 0.3 });
+  els.forEach((el) => io.observe(el));
 }
 
 /* ---------- Motion helpers (all respect prefers-reduced-motion) ---------- */
@@ -1042,6 +1127,7 @@ function videoCard(item, cards) {
   link.rel = "noopener";
   link.dataset.search = `${item.kind || ""} ${item.title} ${item.desc || ""} youtube video`;
   if (cards) cards.push(link);
+  link.dataset.kind = item.kind || "Video";
   if (id) link.append(videoThumb(item));
   link.append(make("span", "ov-date", item.kind || "video"));
   link.append(make("h3", "ov-card-t", item.title));
@@ -1063,7 +1149,7 @@ function gotoArsenalTab(name) {
       document.querySelector(".pg .ars-col.is-skills")?.scrollIntoView({ behavior: reduced.matches ? "auto" : "smooth", block: "center" });
       return;
     }
-    const tab = [...document.querySelectorAll(".ars-tab")].find((btn) => btn.textContent.trim() === name);
+    const tab = [...document.querySelectorAll(".ars-tab")].find((btn) => btn.dataset.tabName === name);
     if (tab) tab.click();
     else document.querySelector(".pg .ars-col.is-skills")?.scrollIntoView({ behavior: reduced.matches ? "auto" : "smooth", block: "center" });
   };
@@ -1444,6 +1530,16 @@ function buildOverview(host) {
   heroEl.append(profileCard);
   rootEl.append(heroEl);
 
+  // Scroll cue (button — does not touch the hash route)
+  const scrollCue = make("button", "ov-scrollcue");
+  scrollCue.type = "button";
+  scrollCue.setAttribute("aria-label", "Scroll to the overview sections");
+  scrollCue.innerHTML = '<span>scroll</span><i aria-hidden="true">↓</i>';
+  scrollCue.addEventListener("click", () => {
+    document.getElementById("ov-about")?.scrollIntoView({ behavior: reduced.matches ? "auto" : "smooth", block: "start" });
+  });
+  rootEl.append(scrollCue);
+
   // Search (Ctrl/Cmd+K) — filters the teaser cards on this page
   const searchWrap = make("div", "ov-searchwrap");
   const input = make("input", "ov-search");
@@ -1699,6 +1795,25 @@ function renderPage(entry, host) {
     root.append(layout);
     const heat = contributionHeatmap();
     if (heat) root.append(heat);
+    const statDefs = [
+      [content.projects.length, "Projects"],
+      [blog.list().length, "Posts"],
+      [(content.content?.items || []).length, "Videos"],
+      [arsenalToolGroups().reduce((n, group) => n + group.tools.length, 0), "Tools"],
+      [(content.research || []).length, "Research"],
+      [themes.length, "Themes"],
+    ];
+    const statsEl = make("div", "pg-stats");
+    statsEl.setAttribute("role", "list");
+    for (const [value, label] of statDefs) {
+      const cell = make("div", "pg-stat");
+      cell.setAttribute("role", "listitem");
+      cell.append(make("b", "", "0"), make("span", "", label));
+      const b = cell.firstChild;
+      b.dataset.count = String(value);
+      statsEl.append(cell);
+    }
+    root.insertBefore(statsEl, layout);
   } else if (kind === "page-work") {
     pgHeader(root, { kicker: "// work & projects", title: "Work & projects", sub: "Roles and the tools built along the way." });
     if ((content.work || []).length) {
@@ -1729,7 +1844,18 @@ function renderPage(entry, host) {
       body.append(make("span", "ov-date", project.tag || ""));
       body.append(make("h3", "ov-card-t", project.name));
       if (project.description) body.append(make("p", "pg-pdesc", project.description));
-      if (project.long) body.append(make("p", "pg-plong", project.long));
+      if (project.long) {
+        const long = make("p", "pg-plong is-clamped", project.long);
+        const expand = make("button", "pg-expand", "Read case study ↓");
+        expand.type = "button";
+        expand.setAttribute("aria-expanded", "false");
+        expand.addEventListener("click", () => {
+          const open = long.classList.toggle("is-open");
+          expand.setAttribute("aria-expanded", String(open));
+          expand.textContent = open ? "Show less ↑" : "Read case study ↓";
+        });
+        body.append(long, expand);
+      }
       ovChips(body, project.stack || []);
       cardEl.append(cover, body);
       list.append(cardEl);
@@ -1769,23 +1895,78 @@ function renderPage(entry, host) {
       btn.dataset.tag = tag;
       filters.append(btn);
     }
+    const countEl = make("p", "pg-count", `Showing all ${posts.length} post${posts.length === 1 ? "" : "s"}`);
+    countEl.setAttribute("role", "status");
     const applyTag = (tag) => {
-      for (const c of postCards) c.hidden = Boolean(tag) && !(c.dataset.tags || "").split(" ").includes(tag);
+      let shown = 0;
+      for (const c of postCards) {
+        const hit = !tag || (c.dataset.tags || "").split(" ").includes(tag);
+        c.hidden = !hit;
+        if (hit) {
+          shown++;
+          c.classList.remove("pg-pop");
+          void c.offsetWidth;
+          c.classList.add("pg-pop");
+        }
+      }
       for (const b of filters.querySelectorAll(".pg-filter")) b.classList.toggle("is-on", b.dataset.tag === (tag || ""));
+      countEl.textContent = tag ? `Showing ${shown} of ${posts.length} posts · #${tag}` : `Showing all ${posts.length} post${posts.length === 1 ? "" : "s"}`;
     };
     filters.addEventListener("click", (event) => {
       const btn = event.target instanceof Element ? event.target.closest(".pg-filter") : null;
       if (btn) applyTag(btn.dataset.tag || "");
     });
-    root.append(filters);
+    root.append(filters, countEl);
     if (posts.length) root.append(grid);
     else root.append(make("p", "ov-nohit", "No posts yet."));
   } else if (kind === "page-content") {
     const items = content.content?.items || [];
     const channel = content.content?.channel || "";
     pgHeader(root, { kicker: "// youtube", title: "Content", sub: channel ? `Videos and shorts — ${channel.replace(/^https:\/\//, "")}` : "Videos and shorts." });
+    const kinds = [...new Set(items.map((item) => item.kind || "Video"))];
+    const filters = make("div", "pg-filters");
+    const countEl = make("p", "pg-count", `Showing all ${items.length} video${items.length === 1 ? "" : "s"}`);
+    countEl.setAttribute("role", "status");
     const grid = make("div", "ov-grid");
-    for (const item of items) grid.append(videoCard(item, null));
+    const videoCards = [];
+    for (const item of items) {
+      const cardEl = videoCard(item, null);
+      cardEl.dataset.kind = item.kind || "Video";
+      videoCards.push(cardEl);
+      grid.append(cardEl);
+    }
+    const applyKind = (kind) => {
+      let shown = 0;
+      for (const c of videoCards) {
+        const hit = !kind || c.dataset.kind === kind;
+        c.hidden = !hit;
+        if (hit) {
+          shown++;
+          c.classList.remove("pg-pop");
+          void c.offsetWidth;
+          c.classList.add("pg-pop");
+        }
+      }
+      for (const b of filters.querySelectorAll(".pg-filter")) b.classList.toggle("is-on", b.dataset.kind === (kind || ""));
+      countEl.textContent = kind ? `Showing ${shown} ${kind.toLowerCase()}${shown === 1 ? "" : "s"}` : `Showing all ${items.length} video${items.length === 1 ? "" : "s"}`;
+    };
+    filters.addEventListener("click", (event) => {
+      const btn = event.target instanceof Element ? event.target.closest(".pg-filter") : null;
+      if (btn) applyKind(btn.dataset.kind || "");
+    });
+    if (kinds.length > 1) {
+      const allBtn = make("button", "pg-filter is-on", `all · ${items.length}`);
+      allBtn.type = "button";
+      allBtn.dataset.kind = "";
+      filters.append(allBtn);
+      for (const kind of kinds) {
+        const btn = make("button", "pg-filter", kind);
+        btn.type = "button";
+        btn.dataset.kind = kind;
+        filters.append(btn);
+      }
+      root.append(filters, countEl);
+    }
     if (items.length) root.append(grid);
     else root.append(make("p", "ov-nohit", "No videos yet."));
     if (channel) {
@@ -1831,7 +2012,10 @@ function renderPage(entry, host) {
     rssLink.rel = "noopener";
     const readBlog = make("a", "ov-btn", "Read the blog");
     readBlog.href = "#blog/";
-    actions.append(rssLink, readBlog);
+    const copyLink = make("button", "ov-btn", "Copy link");
+    copyLink.type = "button";
+    copyLink.addEventListener("click", () => copyToClipboard(`${location.origin}${location.pathname}`, "Site link copied ✓"));
+    actions.append(rssLink, readBlog, copyLink);
     sub.append(copy, actions);
     root.append(sub);
     root.append(make("p", "ov-note", "Open to research collaboration and responsible disclosure — reach out on any of the profiles above."));
@@ -1839,6 +2023,7 @@ function renderPage(entry, host) {
 
   root.append(siteFooter());
   setupReveal(root);
+  setupCounters(root);
   ovSpotlight(root);
   host.append(root);
 }
