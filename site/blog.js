@@ -243,6 +243,8 @@ export function createBlog({ content, prefix = "amnx", onChange = () => {} }) {
     refresh,
     entryFor,
     renderArticle,
+    openReader,
+    closeReader,
     formatDate,
   };
 }

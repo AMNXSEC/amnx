@@ -122,6 +122,7 @@ function applyTheme(name, remember = false) {
   for (const [name, value] of Object.entries(vars)) if (value) document.body.style.setProperty(name, value);
   document.documentElement.style.colorScheme = theme.light ? "light" : "dark";
   currentTheme = key(name);
+  document.querySelectorAll(".ovdot").forEach((dot) => dot.setAttribute("aria-pressed", String(dot.dataset.theme === currentTheme)));
   hero?.recolor?.();
   watch?.recolor();
   wheel?.recolor();
@@ -598,59 +599,56 @@ function blogSpec() {
   };
 }
 
-function overviewSpec() {
-  return {
-    cwd: "~",
-    branch: null,
-    blocks: [
-      {
-        cmd: "overview --start",
-        mount(host) {
-          const rootEl = make("div", "ov");
-          const cards = [];
-          const card = (href, search) => {
-            const link = make("a", "ov-card");
-            link.href = href;
-            link.dataset.search = search || "";
-            cards.push(link);
-            return link;
-          };
-          const section = (id, title, sub) => {
-            const sec = make("section", "ov-sec");
-            if (id) sec.id = id;
-            sec.append(make("h2", "ov-h", title));
-            if (sub) sec.append(make("p", "ov-sub", sub));
-            return sec;
-          };
-          const chips = (parent, values) => {
-            if (!values?.length) return;
-            const row = make("span", "ov-chips");
-            for (const value of values) row.append(make("span", "ov-chip", value));
-            parent.append(row);
-          };
-          const goEntry = (kind) => {
-            const target = entries.find((entry) => entry.kind === kind || entry.id === kind);
-            if (target) goTo(target);
-          };
+function buildOverview(host) {
+  const rootEl = make("div", "ov");
+  const cards = [];
+  const card = (href, search) => {
+    const link = make("a", "ov-card");
+    link.href = href;
+    link.dataset.search = search || "";
+    cards.push(link);
+    return link;
+  };
+  const section = (id, title, sub) => {
+    const sec = make("section", "ov-sec");
+    if (id) sec.id = id;
+    sec.append(make("h2", "ov-h", title));
+    if (sub) sec.append(make("p", "ov-sub", sub));
+    return sec;
+  };
+  const chips = (parent, values) => {
+    if (!values?.length) return;
+    const row = make("span", "ov-chips");
+    for (const value of values) row.append(make("span", "ov-chip", value));
+    parent.append(row);
+  };
+  const scrollTo = (id) => {
+    const target = document.getElementById(id);
+    if (target) target.scrollIntoView({ behavior: reduced.matches ? "auto" : "smooth", block: "start" });
+  };
+  const goEntry = (kind) => {
+    const target = entries.find((entry) => entry.kind === kind || entry.id === kind);
+    if (target) goTo(target);
+  };
 
-          // Hero
-          const heroEl = make("div", "ov-hero");
-          const work0 = (content.work || [])[0];
-          heroEl.append(make("p", "ov-kicker", work0 ? `// ${work0.title} · ${work0.org}` : `// ${about.name}`));
-          heroEl.append(make("h1", "ov-title", about.bio[1] || about.name));
-          heroEl.append(make("p", "ov-sub", about.bio[0] || ""));
-          const ctas = make("div", "ov-ctas");
-          const blogBtn = make("button", "ov-btn is-primary", "Read the blog →");
-          blogBtn.type = "button";
-          blogBtn.addEventListener("click", () => goEntry("blog"));
-          const workBtn = make("button", "ov-btn", "See the work");
-          workBtn.type = "button";
-          workBtn.addEventListener("click", () => goEntry("work"));
-          const termBtn = make("button", "ov-btn", "⌨ terminal mode");
-          termBtn.type = "button";
-          termBtn.addEventListener("click", () => goEntry("about"));
-          ctas.append(blogBtn, workBtn, termBtn);
-          heroEl.append(ctas);
+  // Hero
+  const heroEl = make("div", "ov-hero");
+  const work0 = (content.work || [])[0];
+  heroEl.append(make("p", "ov-kicker", work0 ? `// ${work0.title} · ${work0.org}` : `// ${about.name}`));
+  heroEl.append(make("h1", "ov-title", about.bio[1] || about.name));
+  heroEl.append(make("p", "ov-sub", about.bio[0] || ""));
+  const ctas = make("div", "ov-ctas");
+  const blogBtn = make("button", "ov-btn is-primary", "Read the blog →");
+  blogBtn.type = "button";
+  blogBtn.addEventListener("click", () => scrollTo("ov-posts"));
+  const workBtn = make("button", "ov-btn", "See the work");
+  workBtn.type = "button";
+  workBtn.addEventListener("click", () => scrollTo("ov-work"));
+  const termBtn = make("button", "ov-btn", "⌨ terminal mode");
+  termBtn.type = "button";
+  termBtn.addEventListener("click", () => goEntry("about"));
+  ctas.append(blogBtn, workBtn, termBtn);
+  heroEl.append(ctas);
 
           const stats = make("div", "ov-stats");
           for (const [value, label] of [
@@ -676,7 +674,7 @@ function overviewSpec() {
             [snapshot.stars ? `${snapshot.stars.repositoryCount} repos · ${fmt(snapshot.stars.total)} stars` : "", "github", "public owned repositories"],
           ].filter(([value]) => value);
           if (dossier.length) {
-            const profileSec = section(null, "Profile", "The dossier behind whoami — public facts, no login required.");
+            const profileSec = section("ov-profile", "Profile", "The dossier behind whoami — public facts, no login required.");
             const profileGrid = make("div", "ov-grid");
             for (const [value, label, sub] of dossier) {
               const fact = make("div", "ov-card");
@@ -706,7 +704,11 @@ function overviewSpec() {
           const postSec = section("ov-posts", "Latest from the blog", "Full write-ups with evidence, not tweets.");
           const postGrid = make("div", "ov-grid");
           for (const post of blog.list()) {
-            const link = card(`#blog/${post.slug}`, `${post.title} ${post.tags.join(" ")} blog`);
+            const link = card("#ov-posts", `${post.title} ${post.tags.join(" ")} blog`);
+            link.addEventListener("click", (event) => {
+              event.preventDefault();
+              blog.openReader(post);
+            });
             link.append(make("span", "ov-date", `${blog.formatDate(post.date)} · ${readMinutes(post.body)} min read`));
             link.append(make("h3", "ov-card-t", post.title));
             if (post.excerpt) link.append(make("p", "ov-card-p", post.excerpt));
@@ -784,41 +786,9 @@ function overviewSpec() {
             rootEl.append(talksSec);
           }
 
-          // Explore + themes + arsenal + elsewhere
-          const exploreSec = section(null, "Explore");
-          const exploreRow = make("div", "ov-explore");
-          for (const [kind, label] of [["blog", "blog/"], ["work", "work/"], ...((content.content?.items || []).length ? [["content", "content/"]] : []), ...((content.talks || []).length ? [["talks", "talks/"]] : []), ...(stack ? [["stack", "arsenal/"]] : []), ["themes", "themes/"], ["about", "whoami (terminal)"]]) {
-            if (!entries.some((entry) => entry.kind === kind)) continue;
-            const link = card(`#${kind === "stack" ? "arsenal" : kind}`, label);
-            link.classList.add("ov-explore-link");
-            link.textContent = label;
-            exploreRow.append(link);
-          }
-          exploreSec.append(exploreRow);
-          rootEl.append(exploreSec);
-
-          const themeSec = section(null, "Themes", "One click recolors the whole editor — remembered on this device.");
-          const dots = make("div", "ov-dots");
-          for (const palette of content.palettes || []) {
-            const dot = make("button", "ov-dot");
-            dot.type = "button";
-            dot.style.background = palette.accent;
-            dot.title = palette.name;
-            dot.setAttribute("aria-label", `${palette.name} theme`);
-            dot.setAttribute("aria-pressed", String(key(palette.name) === currentTheme));
-            dot.addEventListener("click", () => {
-              if (applyTheme(palette.name, true)) {
-                dots.querySelectorAll(".ov-dot").forEach((el) => el.setAttribute("aria-pressed", "false"));
-                dot.setAttribute("aria-pressed", "true");
-              }
-            });
-            dots.append(dot);
-          }
-          themeSec.append(dots);
-          rootEl.append(themeSec);
-
+          // Arsenal + elsewhere (nav links jump here)
           if (stack) {
-            const arsenalSec = section(null, "Arsenal", "Languages, tools and skills in daily use.");
+            const arsenalSec = section("ov-arsenal", "Arsenal", "Languages, tools and skills in daily use.");
             const row = make("div", "ov-arsenal");
             for (const lang of stack.languages || []) row.append(make("span", "ov-chip is-big", lang.repos ? `${lang.name} · ${lang.repos} repo${lang.repos === 1 ? "" : "s"}` : lang.name));
             for (const tool of stack.tools || []) row.append(make("span", "ov-chip is-big", tool.name));
@@ -828,7 +798,7 @@ function overviewSpec() {
             rootEl.append(arsenalSec);
           }
 
-          const elseSec = section(null, "Elsewhere", "Bug bounty profiles, code and videos.");
+          const elseSec = section("ov-elsewhere", "Elsewhere", "Bug bounty profiles, code and videos.");
           const linksRow = make("div", "ov-elsewhere");
           for (const linkData of about.links) {
             const link = make("a", "ov-else-link", `${linkData.name} ↗`);
@@ -853,12 +823,7 @@ function overviewSpec() {
             if (postNoHit) postNoHit.hidden = visiblePosts > 0;
           };
           input.addEventListener("input", applyFilter);
-          host.append(rootEl);
-          return () => {};
-        },
-      },
-    ],
-  };
+  host.append(rootEl);
 }
 
 function textOf(entry) {
@@ -917,6 +882,7 @@ function open(entry, force = false) {
   buffer.dataset.kind = entry.kind;
   watch?.setText(textOf(entry));
   bar.setView(barView(entry));
+  document.body.classList.toggle("is-normal", entry.kind === "overview");
   if (ovBack) ovBack.hidden = entry.kind === "overview";
   if (entry.kind === "project") {
     const project = entry.data;
@@ -927,8 +893,13 @@ function open(entry, force = false) {
   } else if (entry.kind === "overview") {
     winbar.textContent = `overview — ~ · ${about.name}`;
     tabFile.textContent = "/overview/";
-    terminal.show(overviewSpec());
-    cleanup = () => terminal.destroy();
+    terminal.destroy();
+    buffer.replaceChildren();
+    const host = make("div", "ov-host");
+    buffer.append(host);
+    buildOverview(host);
+    paintFade();
+    buffer.scrollTop = 0;
   } else if (entry.kind === "about") {
     winbar.textContent = `zsh — ~ · ${about.name}`;
     tabFile.textContent = "/";
@@ -1029,6 +1000,38 @@ ovBack?.addEventListener("click", () => {
   const overview = entries.find((entry) => entry.kind === "overview");
   if (overview) goTo(overview);
 });
+
+// Normal-mode navbar: section links scroll, dots recolor, button opens the terminal.
+function setupOverviewNav() {
+  const nav = document.querySelector(".ovnav");
+  if (!nav) return;
+  const dotsHost = nav.querySelector(".ovdots");
+  if (dotsHost) {
+    for (const palette of content.palettes || []) {
+      const dot = make("button", "ovdot");
+      dot.type = "button";
+      dot.dataset.theme = key(palette.name);
+      dot.style.background = palette.accent;
+      dot.title = palette.name;
+      dot.setAttribute("aria-label", `${palette.name} theme`);
+      dot.setAttribute("aria-pressed", String(key(palette.name) === currentTheme));
+      dot.addEventListener("click", () => applyTheme(palette.name, true));
+      dotsHost.append(dot);
+    }
+  }
+  nav.querySelectorAll("[data-ovlink]").forEach((link) => {
+    link.addEventListener("click", (event) => {
+      const target = document.getElementById(link.getAttribute("href").slice(1));
+      if (!target) return;
+      event.preventDefault();
+      target.scrollIntoView({ behavior: reduced.matches ? "auto" : "smooth", block: "start" });
+    });
+  });
+  nav.querySelector(".ovnav-term")?.addEventListener("click", () => {
+    const aboutEntry = entries.find((entry) => entry.kind === "about");
+    if (aboutEntry) goTo(aboutEntry);
+  });
+}
 
 function findEntry(name) {
   const wanted = key(name.replace(/\/README\.md$/i, "").replace(/^~\/hunt\/?/, ""));
@@ -1259,6 +1262,7 @@ try {
   saved = localStorage.getItem(THEME_KEY);
 } catch {}
 applyTheme(saved && palettes.has(saved) ? saved : DEFAULT_THEME);
+setupOverviewNav();
 
 const hashId = decodeURIComponent(location.hash.slice(1));
 if (hashId.startsWith("blog/")) await blog.refresh().catch(() => {});
