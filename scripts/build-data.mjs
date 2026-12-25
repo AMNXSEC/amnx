@@ -663,9 +663,11 @@ write("robots.txt", `User-agent: *\nAllow: /\nSitemap: ${SITE_URL}sitemap.xml\n`
 
 // YouTube auto-sync (scripts/sync-youtube.mjs → youtube.json), merged with manual items
 let videoItems = [];
+let ytChannelInfo = null;
 try {
   const yt = JSON.parse(read("youtube.json"));
   videoItems = (yt.items || []).map((item) => ({ kind: item.kind || "Video", title: item.title, url: item.url, desc: item.desc || "", published: item.published || "" }));
+  ytChannelInfo = yt.channelInfo || null;
 } catch {}
 {
   const seen = new Set(videoItems.map((item) => item.url));
@@ -677,6 +679,7 @@ try {
 }
 const mergedContent = {
   channel: CONFIG.content?.channel || "",
+  channelInfo: ytChannelInfo,
   items: videoItems,
 };
 
