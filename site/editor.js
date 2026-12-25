@@ -80,7 +80,7 @@ const distance = (a, b) => {
 const chroma = (value) => Math.hypot(lab(value)[1], lab(value)[2]);
 const mix = (a, b, t) => `#${hex(a).map((v, n) => Math.round(v * (1 - t) + hex(b)[n] * t).toString(16).padStart(2, "0")).join("")}`;
 
-const DEFAULT_THEME = "phosphor";
+const DEFAULT_THEME = "crimson";
 const THEME_KEY = "amnx.scheme";
 const WORM_KEY = "amnx.worm";
 let currentTheme = DEFAULT_THEME;
@@ -141,7 +141,13 @@ const about = (() => {
   const lines = content.about.lines;
   const links = lines.map((line) => line.match(/^\[([^\]]+)\]\(([^)\s]+)\)$/)).filter(Boolean).map((m) => ({ name: m[1].toLowerCase(), url: m[2] }));
   const text = lines.filter((line) => line.trim() && !/^#|^\[/.test(line));
-  return { name: content.about.repo, bio: text, links };
+  return {
+    name: content.about.name || content.about.repo,
+    bio: text,
+    story: content.about.story || [],
+    focus: content.about.focus || [],
+    links,
+  };
 })();
 
 const projectEntries = content.projects.map((project) => ({ id: project.repo, label: project.repo, kind: "project", data: project, section: project.section || null, parent: null }));
@@ -352,6 +358,9 @@ function aboutSpec() {
         ],
       },
       { cmd: "ls links/", out: [{ segments: about.links.flatMap((link, k) => [...(k ? ["   "] : []), [link.name, "", link.url]]) }] },
+      ...((content.research || []).length
+        ? [{ cmd: "research --areas", out: content.research.map((area) => ({ segments: [["▹ ", "t-key"], [area.title, "md-code"], ...(area.desc ? [[" — " + area.desc, "t-dim"]] : [])] })) }]
+        : []),
       ...(stack ? [] : [calendarBlock()]),
     ],
   };
@@ -705,13 +714,13 @@ function buildOverview(host) {
   heroMain.append(make("h1", "ov-title", about.bio[1] || about.name));
   heroMain.append(make("p", "ov-sub", about.bio[0] || ""));
   const ctas = make("div", "ov-ctas");
-  const blogBtn = make("button", "ov-btn is-primary", "Read the blog →");
-  blogBtn.type = "button";
-  blogBtn.addEventListener("click", () => scrollTo("ov-posts"));
-  const workBtn = make("button", "ov-btn", "See the work");
+  const workBtn = make("button", "ov-btn is-primary", "Explore my work");
   workBtn.type = "button";
   workBtn.addEventListener("click", () => scrollTo("ov-work"));
-  ctas.append(blogBtn, workBtn);
+  const researchBtn = make("button", "ov-btn", "Read my research");
+  researchBtn.type = "button";
+  researchBtn.addEventListener("click", () => scrollTo("ov-about"));
+  ctas.append(workBtn, researchBtn);
   heroMain.append(ctas);
   heroEl.append(heroMain);
 
@@ -766,28 +775,38 @@ function buildOverview(host) {
           searchWrap.append(input);
           rootEl.append(searchWrap);
 
-          // Latest posts (auto-filled from blog/posts/*.md via content.json)
-          const postSec = section("ov-posts", "Latest from the blog", "Full write-ups with evidence, not tweets.");
-          const postGrid = make("div", "ov-grid");
-          for (const post of blog.list()) {
-            const link = card("#ov-posts", `${post.title} ${post.tags.join(" ")} blog`);
-            link.addEventListener("click", (event) => {
-              event.preventDefault();
-              blog.openReader(post);
-            });
-            link.append(make("span", "ov-date", `${blog.formatDate(post.date)} · ${readMinutes(post.body)} min read`));
-            link.append(make("h3", "ov-card-t", post.title));
-            if (post.excerpt) link.append(make("p", "ov-card-p", post.excerpt));
-            chips(link, post.tags.map((tag) => `#${tag}`));
-            link.append(make("span", "ov-go", "Read post →"));
-            postGrid.append(link);
+          // About — personal story, focus areas, and research interests.
+          {
+            const aboutSec = section("ov-about", "About me", about.focus?.length ? `Focused on ${about.focus.join(" · ")}.` : "How I approach security.");
+            const aboutWrap = make("div", "ov-about");
+            const prose = make("div", "ov-story");
+            for (const para of about.story || []) prose.append(make("p", "", para));
+            aboutWrap.append(prose);
+            if (about.focus?.length) {
+              const focus = make("div", "ov-focus");
+              for (const area of about.focus) focus.append(make("span", "ov-chip is-big", area));
+              aboutWrap.append(focus);
+            }
+            aboutSec.append(aboutWrap);
+            const research = content.research || [];
+            if (research.length) {
+              aboutSec.append(make("h3", "ov-subh", "Research areas"));
+              const rGrid = make("div", "ov-research");
+              for (const area of research) {
+                const item = make("div", "ov-rcard");
+                item.dataset.search = `${area.title} ${area.desc || ""} research area`;
+                cards.push(item);
+                item.append(make("h4", "ov-rtitle", area.title), make("p", "ov-rdesc", area.desc || ""));
+                rGrid.append(item);
+              }
+              aboutSec.append(rGrid);
+            }
+            rootEl.append(aboutSec);
           }
-          postSec.append(postGrid, noHit);
-          const postNoHit = noHit;
-          rootEl.append(postSec);
+
 
           // Featured work
-          const workSec = section("ov-work", "Work", "Roles and the projects built along the way.");
+          const workSec = section("ov-work", "Work & projects", "Roles and the projects built along the way.");
           if ((content.work || []).length) {
             const expGrid = make("div", "ov-grid");
             for (const job of content.work) {
@@ -814,7 +833,28 @@ function buildOverview(host) {
           }
           if (projectEntries.length) workSec.append(make("h3", "ov-subh", "Projects"));
           workSec.append(workGrid);
+          if (content.projectsNote) workSec.append(make("p", "ov-note", content.projectsNote));
           rootEl.append(workSec);
+
+          // Latest posts (auto-filled from blog/posts/*.md via content.json)
+          const postSec = section("ov-posts", "Latest from the blog", "Full write-ups with evidence, not tweets.");
+          const postGrid = make("div", "ov-grid");
+          for (const post of blog.list()) {
+            const link = card("#ov-posts", `${post.title} ${post.tags.join(" ")} blog`);
+            link.addEventListener("click", (event) => {
+              event.preventDefault();
+              blog.openReader(post);
+            });
+            link.append(make("span", "ov-date", `${blog.formatDate(post.date)} · ${readMinutes(post.body)} min read`));
+            link.append(make("h3", "ov-card-t", post.title));
+            if (post.excerpt) link.append(make("p", "ov-card-p", post.excerpt));
+            chips(link, post.tags.map((tag) => `#${tag}`));
+            link.append(make("span", "ov-go", "Read post →"));
+            postGrid.append(link);
+          }
+          postSec.append(postGrid, noHit);
+          const postNoHit = noHit;
+          rootEl.append(postSec);
 
           // Content (YouTube) — same items as the terminal content/ view
           const contentItems = content.content?.items || [];
@@ -965,7 +1005,7 @@ function buildOverview(host) {
           termSec.append(crtBtn);
           rootEl.append(termSec);
 
-          rootEl.append(make("p", "ov-foot", "// security, recon, web exploitation. — press ⌨ terminal mode (top) anytime for the classic editor"));
+          rootEl.append(make("p", "ov-foot", `// ${about.bio[1] || "Application Security Research."} — press ⌨ terminal mode (top) anytime for the classic editor`));
 
           const applyFilter = () => {
             const needle = input.value.trim().toLowerCase();
@@ -1024,7 +1064,7 @@ function buildOverview(host) {
 }
 
 function textOf(entry) {
-  if (entry.kind === "overview") return [about.bio.join(" "), ...blog.list().map((post) => `${post.title} ${post.excerpt}`), ...content.projects.map((project) => `${project.name} ${project.description}`), ...(content.courses || []).map((course) => `${course.title} ${course.description || ""}`)].join(" ");
+  if (entry.kind === "overview") return [about.bio.join(" "), ...(about.story || []), ...(content.research || []).map((area) => `${area.title} ${area.desc || ""}`), ...blog.list().map((post) => `${post.title} ${post.excerpt}`), ...content.projects.map((project) => `${project.name} ${project.description}`), ...(content.courses || []).map((course) => `${course.title} ${course.description || ""}`)].join(" ");
   if (entry.kind === "work") return [...(content.work || []).map((item) => `${item.title} ${item.org || ""} ${item.desc || ""}`), ...workProjects.map((item) => `${item.data.name || item.data.repo} ${item.data.description || ""}`)].join(" ");
   if (entry.kind === "talks") return (content.talks || []).map((item) => `${item.name} ${item.place} ${item.desc || ""}`).join(" ");
   if (entry.kind === "blog") return blog.list().map((post) => `${post.title} ${post.tags.join(" ")} ${post.excerpt}`).join(" ");

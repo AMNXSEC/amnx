@@ -146,6 +146,29 @@
  ],
  "themes": [
   {
+   "name": "crimson",
+   "light": false,
+   "source": "built-in palette",
+   "accent": "#d9536a",
+   "bg": "#090607",
+   "fg": "#f0e2e5",
+   "selection": "#d9536a",
+   "selectionText": "#090607",
+   "kinds": {
+    "keyword": "#cf566d",
+    "string": "#e3b37a",
+    "number": "#ef9490",
+    "function": "#b28fd6",
+    "type": "#7fa9c9",
+    "comment": "#7a5560",
+    "text": "#f0e2e5",
+    "ident": "#e6b8c1",
+    "member": "#b28fd6",
+    "punct": "#887f81"
+   },
+   "cursorline": "#0e090b"
+  },
+  {
    "name": "phosphor",
    "light": false,
    "source": "built-in palette",

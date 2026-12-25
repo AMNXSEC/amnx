@@ -1,15 +1,15 @@
-# AMNX — portfolio
+# AMAN — portfolio (AMNXSEC)
 
-Personal site of AMNX: security, recon, web exploitation.
+Personal site of AMAN — independent security researcher, AMNXSEC · India.
 
-Static site with a terminal-style editor, a blog, a work section, and 8 color themes. No build step. Pure HTML, CSS, and ES modules.
+Application Security Research. Built Through Curiosity. Static site with a clean normal mode, an optional terminal mode, a blog, projects, courses and 9 color themes (default: black + muted crimson). No build step. Pure HTML, CSS, and ES modules.
 
 Live: **https://amnxsec.github.io/amnx/**
 
 ## Sections
 
-- **intro** — code wall landing page with 8 themes (`:theme`).
-- **about** — bio, links, and a HackerOne dossier.
+- **intro** — code wall landing page with 9 themes (`:theme`).
+- **about** — story, focus areas, research interests, links and a HackerOne dossier.
 - **hunt** — projects and workflow shots.
 - **work/** — Roxy and Roxy-AI workflow notes.
 - **arsenal/** — curated languages, tools, and skills.
@@ -20,15 +20,18 @@ Live: **https://amnxsec.github.io/amnx/**
 
 ## Profile
 
-- Name: AMNX
-- Role: Independent Security Researcher (web security, bug bounty, recon)
-- Focus: web and API trust boundaries, authorization flaws, and automation that makes security testing repeatable
+- Name: AMAN — AMNXSEC · India
+- Role: Independent Security Researcher (Application Security · Bug Bounty · Security Engineering)
+- Tagline: Application Security Research. Built Through Curiosity.
+- Intro: I explore web and API security, investigate how applications handle trust and access, and build tools to make security testing more effective.
+- Focus: Web Security · API Security · Access Control · Reconnaissance
+- Research areas: Web Application Security · Authorization & Access Control · Authentication Security · Reconnaissance & Attack Surface Discovery · Security Automation
 - Links: [HackerOne](https://hackerone.com/amnx) · [Bugcrowd](https://bugcrowd.com/amnx) · [GitHub](https://github.com/AMNXSEC) · [X](https://x.com/amnxsec)
 - YouTube: https://www.youtube.com/@AMNXSEC
 
 ## Projects
 
-- **Roxy — Recon Automation** — a Python CLI prototype that orchestrates phased reconnaissance: subdomains, DNS, HTTP, URLs, JavaScript, takeover checks, with JSON config and a Rich terminal UI.
+- **ROXY — Reconnaissance Automation Framework** — a Python-based reconnaissance framework designed to automate asset discovery, DNS analysis, web probing, URL collection, JavaScript analysis and security scanning.
 - **Roxy-AI** — an AI-assisted bug-bounty workflow: 61 security playbooks, three Roxy recon engines, a mission kernel that tracks each phase, and validation gates before report writing.
 
 ## Blog posts

@@ -72,14 +72,14 @@ function makeGlobe() {
     const accent = rgbOf(colors.accent), ink = rgbOf(colors.ink);
     ctx.clearRect(0, 0, w, h);
     const wide = w > 760;
-    const cx = wide ? w * 0.73 : w * 0.5;
+    const cx = wide ? w * 0.72 : w * 0.5;
     const cy = h * 0.5;
-    const R = Math.min(wide ? w * 0.27 : w * 0.42, h * 0.45);
+    const R = Math.min(wide ? w * 0.19 : w * 0.3, h * 0.34);
     const yaw = t * 0.00016 + pointer.x * 0.4;
     const pitch = -0.34 + pointer.y * 0.22;
     const glow = ctx.createRadialGradient(cx, cy, R * 0.1, cx, cy, R * 1.65);
-    glow.addColorStop(0, rgba(accent, 0.11));
-    glow.addColorStop(0.55, rgba(accent, 0.035));
+    glow.addColorStop(0, rgba(accent, 0.065));
+    glow.addColorStop(0.55, rgba(accent, 0.02));
     glow.addColorStop(1, rgba(accent, 0));
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, w, h);
@@ -91,8 +91,8 @@ function makeGlobe() {
         const pr = project(q, CAM, R, cx, cy);
         const front = q[2] < 0;
         if (prev) {
-          ctx.strokeStyle = rgba(front || prevFront ? accent : ink, front || prevFront ? 0.24 : 0.065);
-          ctx.lineWidth = front ? 1 : 0.7;
+          ctx.strokeStyle = rgba(front || prevFront ? accent : ink, front || prevFront ? 0.15 : 0.04);
+          ctx.lineWidth = front ? 0.9 : 0.6;
           ctx.beginPath();
           ctx.moveTo(prev[0], prev[1]);
           ctx.lineTo(pr[0], pr[1]);
@@ -105,7 +105,7 @@ function makeGlobe() {
     // rim
     ctx.beginPath();
     ctx.arc(cx, cy, R, 0, TAU);
-    ctx.strokeStyle = rgba(accent, 0.2);
+    ctx.strokeStyle = rgba(accent, 0.13);
     ctx.lineWidth = 1;
     ctx.stroke();
     // attack arcs with travelling head
@@ -124,8 +124,8 @@ function makeGlobe() {
         const q = rot3([x * lift, y * lift, z * lift], yaw, pitch);
         const pr = project(q, CAM, R, cx, cy);
         if (prev) {
-          ctx.strokeStyle = rgba(accent, 0.14 + 0.5 * u);
-          ctx.lineWidth = 1.2;
+          ctx.strokeStyle = rgba(accent, 0.09 + 0.33 * u);
+          ctx.lineWidth = 1;
           ctx.beginPath();
           ctx.moveTo(prev[0], prev[1]);
           ctx.lineTo(pr[0], pr[1]);
@@ -133,10 +133,10 @@ function makeGlobe() {
         }
         if (i === upto) {
           ctx.beginPath();
-          ctx.arc(pr[0], pr[1], 2.3, 0, TAU);
+          ctx.arc(pr[0], pr[1], 1.9, 0, TAU);
           ctx.fillStyle = rgba(accent, 0.95);
           ctx.shadowColor = rgba(accent, 0.9);
-          ctx.shadowBlur = 11;
+          ctx.shadowBlur = 8;
           ctx.fill();
           ctx.shadowBlur = 0;
         }
@@ -150,11 +150,11 @@ function makeGlobe() {
       const front = q[2] < 0.05;
       const pulse = 0.7 + 0.3 * Math.sin(t * 0.0022 + i * 1.7);
       ctx.beginPath();
-      ctx.arc(pr[0], pr[1], front ? 2.2 : 1.4, 0, TAU);
-      ctx.fillStyle = rgba(front ? accent : ink, front ? 0.55 + 0.4 * pulse : 0.2);
+      ctx.arc(pr[0], pr[1], front ? 1.8 : 1.1, 0, TAU);
+      ctx.fillStyle = rgba(front ? accent : ink, front ? 0.42 + 0.3 * pulse : 0.14);
       if (front) {
         ctx.shadowColor = rgba(accent, 0.8);
-        ctx.shadowBlur = 7;
+        ctx.shadowBlur = 5;
       }
       ctx.fill();
       ctx.shadowBlur = 0;

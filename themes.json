@@ -3,6 +3,25 @@
  "snapshot": "2026-12-25",
  "themes": [
   {
+   "slug": "crimson",
+   "name": "Crimson",
+   "description": "Muted crimson on black",
+   "image": "/site/assets/themes/crimson.svg",
+   "palette": [
+    "#090607",
+    "#cf566d",
+    "#e3b37a",
+    "#ef9490",
+    "#b28fd6",
+    "#7fa9c9",
+    "#d9536a",
+    "#f0e2e5"
+   ],
+   "repo": "https://github.com/AMNXSEC",
+   "included": true,
+   "source": "built-in palette"
+  },
+  {
    "slug": "phosphor",
    "name": "Phosphor",
    "description": "Green phosphor on black",

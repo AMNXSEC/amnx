@@ -1,29 +1,43 @@
 {
  "owner": "AMNXSEC",
- "fetchedAt": "2026-12-25T09:10:12.038Z",
+ "fetchedAt": "2026-12-25T09:17:28.445Z",
  "about": {
   "repo": "AMNXSEC",
+  "name": "AMAN",
   "lines": [
-   "# AMNX",
+   "# AMAN",
    "",
-   "Web & API security researcher. I hunt access-control, auth and trust-boundary flaws — and build recon tooling that makes testing repeatable.",
+   "I explore web and API security, investigate how applications handle trust and access, and build tools to make security testing more effective.",
    "",
-   "Noise is cheap. Signal takes work.",
+   "Application Security Research. Built Through Curiosity.",
    "",
    "[HackerOne](https://hackerone.com/amnx)",
    "[Bugcrowd](https://bugcrowd.com/amnx)",
    "[GitHub](https://github.com/AMNXSEC)",
    "[Twitter](https://x.com/amnxsec)"
+  ],
+  "story": [
+   "I'm Aman, an independent security researcher interested in understanding how modern web applications work, where their security assumptions fail, and how those weaknesses can be identified.",
+   "My primary interests include web application security, API security, access control, authentication mechanisms, and reconnaissance.",
+   "Alongside security research, I build practical tools and automation workflows to improve the way I approach security assessments.",
+   "I believe in learning through experimentation, documenting technical discoveries, and sharing knowledge with the security community.",
+   "Currently focused on becoming a stronger Application Security Engineer and security researcher."
+  ],
+  "focus": [
+   "Web Security",
+   "API Security",
+   "Access Control",
+   "Reconnaissance"
   ]
  },
  "projects": [
   {
-   "repo": "roxy-recon-automation",
-   "name": "Roxy — Recon Automation",
+   "repo": "roxy-reconnaissance-automation-framework",
+   "name": "ROXY — Reconnaissance Automation Framework",
    "section": "work",
    "url": null,
-   "description": "A Python CLI prototype that orchestrates phased reconnaissance — subdomains, DNS, HTTP, URLs, JavaScript and takeover checks — with JSON config and a Rich terminal UI.",
-   "tag": "Python · Recon Automation",
+   "description": "A Python-based reconnaissance framework designed to automate asset discovery, DNS analysis, web probing, URL collection, JavaScript analysis and security scanning.",
+   "tag": "Python · Reconnaissance · Automation · Security Testing",
    "stars": null,
    "language": "Python",
    "pushed": null,
@@ -39,32 +53,33 @@
    "github": null,
    "stack": [
     "Python",
-    "Rich",
-    "Recon"
+    "Reconnaissance",
+    "Automation",
+    "Security Testing"
    ],
    "images": [
     {
      "file": "shots/roxy.svg",
      "source": "shots/roxy.svg",
-     "alt": "Roxy — Recon Automation screenshot 1",
+     "alt": "ROXY — Reconnaissance Automation Framework screenshot 1",
      "xray": false
     }
    ],
    "lines": [
-    "# Roxy — Recon Automation",
+    "# ROXY — Reconnaissance Automation Framework",
     "",
     "\u0001IMG0\u0001",
     "",
-    "### A Python CLI prototype that orchestrates phased reconnaissance — subdomains, DNS, HTTP, URLs, JavaScript and takeover checks — with JSON config and a Rich terminal UI.",
+    "### A Python-based reconnaissance framework designed to automate asset discovery, DNS analysis, web probing, URL collection, JavaScript analysis and security scanning.",
     "",
-    "Roxy runs reconnaissance in repeatable phases: subdomain enumeration, DNS",
-    "validation, web service analysis, asset classification, URL and content",
-    "collection, JavaScript analysis, takeover checks, screenshots, a summary,",
-    "and optional scanning. Each phase runs on its own (-p / --phase) and reads",
-    "tool toggles from roxy.config.json. This is a v4.1.0 source snapshot;",
-    "runtime testing and release hardening remain planned work.",
+    "ROXY automates reconnaissance in repeatable phases: asset discovery, DNS",
+    "analysis, web probing, URL collection, JavaScript analysis, takeover checks,",
+    "screenshots, a summary, and optional scanning. Each phase runs on its own",
+    "(-p / --phase) and reads tool toggles from roxy.config.json. This is a",
+    "v4.1.0 source snapshot; runtime testing and release hardening remain planned",
+    "work.",
     "",
-    "Built with Python · Rich · Recon",
+    "Built with Python · Reconnaissance · Automation · Security Testing",
     ""
    ]
   },
@@ -126,6 +141,46 @@
   }
  ],
  "palettes": [
+  {
+   "name": "Crimson",
+   "description": "Muted crimson on black",
+   "light": false,
+   "bg": "#090607",
+   "fg": "#f0e2e5",
+   "accent": "#d9536a",
+   "kinds": {
+    "keyword": "#cf566d",
+    "string": "#e3b37a",
+    "number": "#ef9490",
+    "function": "#b28fd6",
+    "type": "#7fa9c9",
+    "comment": "#7a5560",
+    "text": "#f0e2e5",
+    "ident": "#e6b8c1",
+    "member": "#b28fd6",
+    "punct": "#887f81"
+   },
+   "cursorline": "#0e090b",
+   "ansi": [
+    "#090607",
+    "#cf566d",
+    "#e3b37a",
+    "#ef9490",
+    "#b28fd6",
+    "#7fa9c9",
+    "#d9536a",
+    "#f0e2e5",
+    "#7a5560",
+    "#cf566d",
+    "#e3b37a",
+    "#ef9490",
+    "#b28fd6",
+    "#7fa9c9",
+    "#d9536a",
+    "#f0e2e5"
+   ],
+   "color1": "#cf566d"
+  },
   {
    "name": "Phosphor",
    "description": "Green phosphor on black",
@@ -449,6 +504,7 @@
  ],
  "themeStats": {},
  "themeThumbs": {
+  "crimson": "assets/themes/crimson.svg",
   "phosphor": "assets/themes/phosphor.svg",
   "zero-day": "assets/themes/zero-day.svg",
   "ghost": "assets/themes/ghost.svg",
@@ -461,10 +517,10 @@
  "work": [
   {
    "when": "Present",
-   "title": "Security Researcher",
-   "org": "Independent",
-   "where": "Web security · Bug bounty · Recon",
-   "desc": "Web application attack surface mapping, access control and logic flaws, XSS and client-side abuse, recon pipelines and custom tooling."
+   "title": "Independent Security Researcher",
+   "org": "AMNXSEC · India",
+   "where": "Application Security · Bug Bounty · Security Engineering",
+   "desc": "I explore web and API security, investigate how applications handle trust and access, and build tools to make security testing more effective."
   }
  ],
  "talks": [],
@@ -499,6 +555,29 @@
    "order": 1
   }
  ],
+ "research": [
+  {
+   "title": "Web Application Security",
+   "desc": "XSS, business logic, application attack surfaces."
+  },
+  {
+   "title": "Authorization & Access Control",
+   "desc": "IDOR, BAC, RBAC and privilege boundaries."
+  },
+  {
+   "title": "Authentication Security",
+   "desc": "Authentication flows, session security and account recovery."
+  },
+  {
+   "title": "Reconnaissance & Attack Surface Discovery",
+   "desc": "Asset discovery, endpoint enumeration and JS analysis."
+  },
+  {
+   "title": "Security Automation",
+   "desc": "Custom tooling, workflows and research automation."
+  }
+ ],
+ "projectsNote": "More tools, scripts and open-source work are on the way — added here as they become ready to demonstrate.",
  "links": [
   {
    "label": "HackerOne",

@@ -113,6 +113,8 @@ const T = (name, description, light, bg, fg, accent, kw, str, num, fn, type, com
   kinds: { keyword: kw, string: str, number: num, function: fn, type, comment, text: fg, ident: mixHex(fg, kw, 0.3), member: fn, punct: mixHex(fg, bg, 0.45) },
 });
 const THEME_DEFS = [
+  // Default: AMNXSEC's black + muted crimson identity.
+  T("Crimson", "Muted crimson on black", false, "#090607", "#f0e2e5", "#d9536a", "#cf566d", "#e3b37a", "#ef9490", "#b28fd6", "#7fa9c9", "#7a5560"),
   T("Phosphor", "Green phosphor on black", false, "#050806", "#c9f2d9", "#00ff9d", "#00e58a", "#ffd166", "#ff7b72", "#5cd7ff", "#c792ea", "#52705f"),
   T("Zero Day", "Red alert on black", false, "#0b0507", "#f3d9df", "#ff2e63", "#ff5c7a", "#ffb86b", "#ff8fab", "#7bdff2", "#d0a9ff", "#704c56"),
   T("Ghost", "Cold cyan shell", false, "#04090f", "#d6ecf7", "#38d6ff", "#38d6ff", "#9be7ff", "#ffb86b", "#6ee7b7", "#b39ddb", "#4a6470"),
@@ -337,7 +339,13 @@ const aboutLines = [
   "",
   ...CONFIG.links.filter((l) => !l.url.startsWith("mailto:")).map((l) => `[${l.label}](${l.url})`),
 ];
-const about = { repo: OWNER, lines: aboutLines };
+const about = {
+  repo: OWNER,
+  name: ID.name,
+  lines: aboutLines,
+  story: CONFIG.about.story || [],
+  focus: CONFIG.about.focus || [],
+};
 // Blog posts: one markdown file per post in blog/posts/*.md (written by the
 // Sveltia CMS admin panel, or by hand). The legacy blog/posts.json list is
 // only a fallback — markdown posts win on slug conflicts.
@@ -543,6 +551,8 @@ write("site/content.json", {
   talks: CONFIG.talks || [],
   content: CONFIG.content || { channel: "", items: [] },
   courses,
+  research: CONFIG.research || [],
+  projectsNote: CONFIG.projectsNote || "",
   links: CONFIG.links || [],
   blog: { publish: CONFIG.blog?.publish || {}, posts: blogPosts },
 });

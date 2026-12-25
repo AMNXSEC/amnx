@@ -33,7 +33,7 @@ const KIND_TINT = { keyword: "keyword", string: "string", number: "number", func
 const KEYWORDS = new Set("import property readonly required default signal alias var let const function return if else for while do switch case break continue new delete typeof instanceof in of true false null undefined this root parent id on async await class extends static local then elseif end nil and or not repeat until struct enum typedef sizeof unsigned signed int long short char float double void bool static_assert goto extern inline export interface type def module require include extend self super yield try catch finally throw throws raise rescue ensure unless begin public private protected internal override virtual abstract namespace using fun val package object companion lambda with as from is elif except pass None True False nameof get set".split(" "));
 const COMMENT = { qml: "//", js: "//", c: "//", lua: "--", ruby: "#", shell: "#", python: "#", markdown: "#", md: "#", text: null };
 const MONO = { name: "", accent: "#00ff9d", bg: "#050806", fg: "#c9f2d9", kinds: { keyword: "#00e58a", string: "#ffd166", number: "#ff7b72", function: "#5cd7ff", type: "#c792ea", comment: "#52705f", text: "#c9f2d9" } };
-const NOTE_TEXT = "// security, recon, web exploitation.";
+const NOTE_TEXT = "// Application Security Research. Built Through Curiosity.";
 const touchMode = window.matchMedia("(hover: none) and (pointer: coarse)").matches;
 // Bump when face.webm / face.mp4 / face-track.json / wall.json change. These files are fetched by script, and browsers can keep old copies of
 // script-initiated fetches even through a hard refresh; a new ?v= makes the old cache entries unreachable.

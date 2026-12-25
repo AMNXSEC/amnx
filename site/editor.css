@@ -2721,8 +2721,8 @@ html.rm-open body {
   margin: 0;
 }
 .ov-title {
-  font-size: clamp(28px, 4.6vw, 46px);
-  line-height: 1.14;
+  font-size: clamp(26px, 3.9vw, 41px);
+  line-height: 1.16;
   margin: 10px 0 12px;
   color: var(--ink);
 }
@@ -3131,6 +3131,76 @@ html.rm-open body {
 }
 .ov-nohit {
   color: var(--dim);
+}
+/* ---- About, focus and research areas ---- */
+.ov-about {
+  display: grid;
+  gap: 18px;
+}
+.ov-story {
+  max-width: 74ch;
+}
+.ov-story p {
+  margin: 0 0 12px;
+  color: color-mix(in srgb, var(--ink) 84%, transparent);
+  font-size: 14.5px;
+  line-height: 1.7;
+}
+.ov-story p:last-child {
+  margin-bottom: 0;
+}
+.ov-focus {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ov-focus .ov-chip {
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  padding: 5px 13px;
+  font-size: 12.5px;
+}
+.ov-research {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+  gap: 12px;
+}
+.ov-rcard {
+  position: relative;
+  border: 1px solid var(--line);
+  border-left: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  border-radius: 12px;
+  padding: 14px 16px;
+  background: color-mix(in srgb, var(--ink) 2.5%, transparent);
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+.ov-rcard:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  border-left-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+}
+.ov-rcard[hidden] {
+  display: none;
+}
+.ov-rtitle {
+  margin: 0 0 5px;
+  font-size: 13.5px;
+  color: var(--ink);
+}
+.ov-rdesc {
+  margin: 0;
+  color: var(--dim);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.ov-note {
+  margin: 14px 0 0;
+  color: var(--dim);
+  font-size: 13px;
+  font-style: italic;
 }
 /* ---- Courses section ---- */
 /* auto-fill (not auto-fit) so one course stays card-sized instead of stretching */
