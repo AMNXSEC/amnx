@@ -1513,6 +1513,55 @@ function contributionHeatmap() {
   return wrap;
 }
 
+function youtubeChannelCard(compact = false) {
+  const info = content.content?.channelInfo || null;
+  const channelUrl = info?.url || content.content?.channel || "";
+  const subscribeUrl = info?.subscribeUrl || (channelUrl ? `${channelUrl.replace(/\/$/, "")}?sub_confirmation=1` : "");
+  const card = make("div", "yt-card" + (compact ? " is-compact" : ""));
+  const avatar = make("span", "yt-avatar");
+  if (info?.avatar) {
+    const img = make("img");
+    img.src = info.avatar;
+    img.alt = `${info.name || "AMNXSEC"} on YouTube`;
+    img.loading = "lazy";
+    img.decoding = "async";
+    img.addEventListener("error", () => img.remove());
+    avatar.append(img);
+  }
+  avatar.append(make("span", "yt-play", "▶"));
+  const main = make("div", "yt-main");
+  const nameRow = make("div", "yt-name-row");
+  nameRow.append(make("b", "yt-name", info?.name || "AMNXSEC"));
+  if (info?.handle) nameRow.append(make("span", "yt-handle", info.handle));
+  nameRow.append(make("span", "yt-tag", "YouTube"));
+  main.append(nameRow);
+  if (!compact && info?.tagline) main.append(make("p", "yt-desc", info.tagline));
+  const stats = make("div", "yt-stats");
+  const count = (value) => (value == null || value === "" ? "" : Number(value).toLocaleString("en-US"));
+  const addStat = (value, label) => {
+    if (value == null || value === "") return;
+    const cell = make("span", "yt-stat");
+    cell.append(make("b", "", value), make("span", "", label));
+    stats.append(cell);
+  };
+  addStat(count(info?.subscribers), "Subscribers");
+  addStat(count(info?.views), "Views");
+  addStat(count(info?.videos), "Videos");
+  if (!compact) addStat(info?.joined || "", "Joined");
+  main.append(stats);
+  card.append(avatar, main);
+  if (subscribeUrl) {
+    const sub = make("a", "yt-sub");
+    sub.href = subscribeUrl;
+    sub.target = "_blank";
+    sub.rel = "noopener";
+    sub.title = "Subscribe on YouTube";
+    sub.append(make("span", "yt-sub-ico", "▶"), make("span", "", compact ? "Subscribe" : "Subscribe on YouTube"));
+    card.append(sub);
+  }
+  return card;
+}
+
 /* ---------- Home: hero + compact teasers for every section ---------- */
 function buildOverview(host) {
   const rootEl = make("div", "ov");
@@ -1702,6 +1751,7 @@ function buildOverview(host) {
   if (contentItems.length) {
     const channel = content.content?.channel || "";
     const contentSec = ovSection("ov-content", "Content", channel ? `Videos and shorts — ${channel.replace(/^https:\/\//, "")}` : "Videos and shorts.", [`View all videos (${contentItems.length}) →`, "#content/"]);
+    contentSec.append(youtubeChannelCard(true));
     const contentGrid = make("div", "ov-grid home-content");
     const shownVideos = contentItems.slice(0, 3);
     for (const item of shownVideos) contentGrid.append(videoCard(item, cards));
@@ -2155,6 +2205,7 @@ function renderPage(entry, host) {
     const items = content.content?.items || [];
     const channel = content.content?.channel || "";
     pgHeader(root, { kicker: "// youtube", title: "Content", sub: channel ? `Videos and shorts — ${channel.replace(/^https:\/\//, "")}` : "Videos and shorts." });
+    root.append(youtubeChannelCard(false));
     const kinds = [...new Set(items.map((item) => item.kind || "Video"))];
     const filters = make("div", "pg-filters");
     const countEl = make("p", "pg-count", `Showing all ${items.length} video${items.length === 1 ? "" : "s"}`);
@@ -2201,13 +2252,6 @@ function renderPage(entry, host) {
     }
     if (items.length) root.append(grid);
     else root.append(make("p", "ov-nohit", "No videos yet."));
-    if (channel) {
-      const sub = make("a", "ov-more", "Subscribe on YouTube ↗");
-      sub.href = channel;
-      sub.target = "_blank";
-      sub.rel = "noopener";
-      root.append(sub);
-    }
   } else if (kind === "page-courses") {
     const courses = content.courses || [];
     pgHeader(root, { kicker: "// courses", title: "Courses", sub: "Step-by-step courses built from real testing workflows." });

@@ -1,6 +1,6 @@
 {
  "owner": "AMNXSEC",
- "fetchedAt": "2026-12-25T11:02:45.854Z",
+ "fetchedAt": "2026-12-25T11:40:58.607Z",
  "about": {
   "repo": "AMNXSEC",
   "name": "AMAN",
@@ -535,6 +535,23 @@
  "talks": [],
  "content": {
   "channel": "https://www.youtube.com/@AMNXSEC",
+  "channelInfo": {
+   "name": "AMNXSEC",
+   "handle": "@amnxsec",
+   "tagline": "Welcome to AMNX — where curiosity meets cybersecurity and the hunt for vulnerabilities begins.",
+   "description": "# AMNX | Cybersecurity • Bug Bounty • Research Welcome to AMNX — where curiosity meets cybersecurity and the hunt for vulnerabilities begins. I'm a bug bounty hunter and security researcher sharing my journey through ethical hacking, web security, recon, automation, and real-world vulnerability research. 🔍 Bug Bounty Hunting & Vulnerability Research 💻 Web Application Security & Ethical Hacking ⚡ Recon, Automation & Security Tools 🛡️ XSS, IDOR, SSRF & Access Control 📚 Practical Tutorials, CTFs & Bug Write-ups Learning by doing, sharing knowledge, and exploring the world of cybersecurity. Th",
+   "subscribers": 70,
+   "subscribersText": "70 subscribers",
+   "videos": 2,
+   "videosText": "2 videos",
+   "views": 717,
+   "viewsText": "717 views",
+   "joined": "Jul 17, 2018",
+   "joinedText": "Joined Jul 17, 2018",
+   "avatar": "assets/youtube-avatar.jpg",
+   "url": "https://www.youtube.com/@AMNXSEC",
+   "subscribeUrl": "https://www.youtube.com/@AMNXSEC?sub_confirmation=1"
+  },
   "items": [
    {
     "kind": "Video",
