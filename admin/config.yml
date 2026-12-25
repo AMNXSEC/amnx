@@ -33,14 +33,38 @@ collections:
         date_format: YYYY-MM-DD
         time_format: false
         required: false
+      - label: Kind
+        name: kind
+        widget: select
+        options: [Write-up, Methodology, Vulnerability Note, Bug Bounty Report, Achievement, Research]
+        default: Write-up
+        required: false
       - label: Tags
         name: tags
         widget: list
+        required: false
+      - label: Tools used
+        name: tools
+        widget: list
+        required: false
+      - label: TL;DR bullets
+        name: tldr
+        widget: list
+        required: false
+      - label: Severity
+        name: severity
+        widget: select
+        options: [Info, Low, Medium, High, Critical]
         required: false
       - label: Excerpt
         name: excerpt
         widget: text
         required: false
+      - label: Cover
+        name: cover
+        widget: image
+        required: false
+        hint: Leave empty for an auto-generated cover
       - label: Updated
         name: updated
         widget: hidden

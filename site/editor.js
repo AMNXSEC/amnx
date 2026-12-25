@@ -1227,7 +1227,14 @@ function setupPalette() {
       if (href === "#arsenal/" && !stack) continue;
       add("Page", label, desc, () => { location.hash = href; });
     }
-    for (const post of blog.list()) add("Post", post.title, post.excerpt || (post.tags || []).join(" · "), () => openPostReader(post), (post.tags || []).join(" "));
+    for (const post of blog.list())
+      add(
+        "Post",
+        post.title,
+        `${post.kind || "Write-up"} · ${post.excerpt || (post.tags || []).join(" · ")}`,
+        () => openPostReader(post),
+        `${post.kind || ""} ${(post.tags || []).join(" ")} ${(post.tools || []).join(" ")} ${(post.tldr || []).join(" ")} ${post.severity || ""}`,
+      );
     for (const entry of projectEntries) add("Project", entry.data.name, entry.data.tag || entry.data.description || "", () => { location.hash = "#work/"; }, (entry.data.stack || []).join(" "));
     for (const item of content.content?.items || []) {
       const id = videoId(item.url);
@@ -1401,6 +1408,7 @@ function openPostReader(post) {
   setMetaContent('meta[name="twitter:title"]', document.title);
   setMetaContent('meta[property="og:description"]', desc);
   setMetaContent('meta[name="twitter:description"]', desc);
+  suppressReaderHash = true;
   blog.openReader(post, {
     onClose: () => {
       if (suppressReaderHash) {
@@ -1412,6 +1420,7 @@ function openPostReader(post) {
       applyMeta(openEntry || entries[0]);
     },
   });
+  suppressReaderHash = false;
 }
 
 function siteFooter() {
@@ -1617,15 +1626,31 @@ function buildOverview(host) {
   const postSec = ovSection("ov-posts", "Latest from the blog", "Full write-ups with evidence, not tweets.");
   const postGrid = make("div", "ov-grid");
   for (const post of posts.slice(0, 2)) {
-    const link = make("a", "ov-card");
+    const link = make("a", "ov-card bp-home-card");
     link.href = `#read/${post.slug}`;
-    link.dataset.search = `${post.title} ${post.tags.join(" ")} blog`;
+    link.dataset.search = `${post.kind || ""} ${post.title} ${post.excerpt || ""} ${post.tags.join(" ")} ${(post.tools || []).join(" ")} ${(post.tldr || []).join(" ")} blog`;
     cards.push(link);
     link.addEventListener("click", (event) => {
-      event.preventDefault();
-      openPostReader(post);
+      cancelable: {
+        if (event.metaKey || event.ctrlKey || event.shiftKey) break cancelable;
+        event.preventDefault();
+        openPostReader(post);
+      }
     });
-    link.append(make("span", "ov-date", `${blog.formatDate(post.date)} · ${readMinutes(post.body)} min read`));
+    if (post.cover) {
+      const cov = make("span", "bp-cover");
+      const img = make("img");
+      img.src = post.cover;
+      img.alt = "";
+      img.loading = "lazy";
+      img.decoding = "async";
+      img.addEventListener("error", () => cov.remove());
+      cov.append(img);
+      link.append(cov);
+    }
+    const meta = make("span", "bp-meta");
+    meta.append(make("span", "bp-kind", post.kind || "Write-up"), make("span", "ov-date", `${blog.formatDate(post.date)} · ${readMinutes(post.body)} min read`));
+    link.append(meta);
     link.append(make("h3", "ov-card-t", post.title));
     if (post.excerpt) link.append(make("p", "ov-card-p", post.excerpt));
     ovChips(link, post.tags.map((tag) => `#${tag}`));
@@ -1882,61 +1907,214 @@ function renderPage(entry, host) {
     if (content.projectsNote) root.append(make("p", "ov-note", content.projectsNote));
   } else if (kind === "page-blog") {
     const posts = blog.list();
-    pgHeader(root, { kicker: "// writing", title: "Blog", sub: "Full write-ups with evidence, not tweets." });
+    const kinds = [...new Set(posts.map((post) => post.kind || "Write-up"))];
     const tags = [...new Set(posts.flatMap((post) => post.tags || []))];
-    const filters = make("div", "pg-filters");
-    const allBtn = make("button", "pg-filter is-on", `all · ${posts.length}`);
-    allBtn.type = "button";
-    allBtn.dataset.tag = "";
-    filters.append(allBtn);
-    const grid = make("div", "ov-grid pg-posts");
+    pgHeader(root, { kicker: "// writing & research", title: "Blog", sub: "Write-ups, methodologies, vulnerability notes and reports — with the evidence each one needs." });
+
+    const state = { kind: "", tag: "", q: "", saved: false };
+    const controls = make("div", "bp-controls");
+    const kindTabs = make("div", "ars-tabs bp-kinds");
+    kindTabs.setAttribute("role", "tablist");
+    kindTabs.setAttribute("aria-label", "Post types");
+    const kindInk = make("span", "ars-tab-ink");
+    kindInk.setAttribute("aria-hidden", "true");
+    kindTabs.append(kindInk);
+    const kindButtons = [];
+    const addKindTab = (kind, label, count) => {
+      const btn = make("button", "ars-tab", label);
+      btn.type = "button";
+      btn.dataset.kind = kind;
+      if (count) btn.dataset.n = String(count);
+      btn.setAttribute("role", "tab");
+      btn.setAttribute("aria-selected", "false");
+      kindButtons.push(btn);
+      kindTabs.append(btn);
+    };
+    addKindTab("", "All", posts.length);
+    for (const k of kinds) addKindTab(k, k, posts.filter((post) => (post.kind || "Write-up") === k).length);
+
+    const searchWrap = make("label", "bp-search-wrap");
+    const searchInput = make("input", "bp-search");
+    searchInput.type = "search";
+    searchInput.placeholder = "Search posts, tags, tools…";
+    searchInput.setAttribute("aria-label", "Search posts, tags and tools");
+    searchInput.autocomplete = "off";
+    searchWrap.append(make("span", "bp-search-glyph", "⌕"), searchInput);
+
+    const savedBtn = make("button", "pg-filter bp-saved", "★ Saved · 0");
+    savedBtn.type = "button";
+    savedBtn.dataset.kind = "saved";
+    controls.append(kindTabs, searchWrap, savedBtn);
+
+    const tagRow = make("div", "pg-filters bp-tags");
+    const tagButtons = [];
+    const addTagBtn = (tag, label) => {
+      const btn = make("button", "pg-filter", label);
+      btn.type = "button";
+      btn.dataset.tag = tag;
+      tagButtons.push(btn);
+      tagRow.append(btn);
+    };
+    addTagBtn("", "All tags");
+    for (const tag of tags) addTagBtn(tag, `#${tag}`);
+
+    const countEl = make("p", "pg-count", "");
+    countEl.setAttribute("role", "status");
+
+    const grid = make("div", "ov-grid pg-posts bp-grid");
     const postCards = [];
+    const saveButtons = [];
     for (const post of posts) {
-      const link = make("a", "ov-card pg-post");
+      const cardEl = make("article", "ov-card pg-post bp-card");
+      cardEl.dataset.slug = post.slug;
+      cardEl.dataset.kind = post.kind || "Write-up";
+      cardEl.dataset.tags = (post.tags || []).join(" ");
+      cardEl.dataset.search = `${post.kind || ""} ${post.title} ${post.excerpt || ""} ${(post.tags || []).join(" ")} ${(post.tools || []).join(" ")} ${(post.tldr || []).join(" ")}`.toLowerCase();
+      const saveBtn = make("button", "bp-save", blog.isSaved(post.slug) ? "★" : "☆");
+      saveBtn.type = "button";
+      saveBtn.dataset.saveSlug = post.slug;
+      saveBtn.dataset.saveLabel = "card";
+      saveBtn.setAttribute("aria-pressed", String(blog.isSaved(post.slug)));
+      saveBtn.setAttribute("aria-label", `Save ${post.title}`);
+      saveBtn.title = "Save for later (this browser)";
+      saveBtn.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        blog.toggleSaved(post.slug);
+        apply();
+      });
+      saveButtons.push(saveBtn);
+      const link = make("a", "bp-link");
       link.href = `#read/${post.slug}`;
-      link.dataset.tags = (post.tags || []).join(" ");
       link.addEventListener("click", (event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
         openPostReader(post);
       });
-      link.append(make("span", "ov-date", `${blog.formatDate(post.date)} · ${readMinutes(post.body)} min read`));
+      if (post.cover) {
+        const cov = make("span", "bp-cover");
+        const img = make("img");
+        img.src = post.cover;
+        img.alt = "";
+        img.loading = "lazy";
+        img.decoding = "async";
+        img.addEventListener("error", () => cov.remove());
+        cov.append(img);
+        link.append(cov);
+      }
+      const meta = make("span", "bp-meta");
+      meta.append(make("span", "bp-kind", post.kind || "Write-up"), make("span", "ov-date", `${blog.formatDate(post.date)} · ${readMinutes(post.body)} min read`));
+      link.append(meta);
       link.append(make("h3", "ov-card-t", post.title));
       if (post.excerpt) link.append(make("p", "ov-card-p", post.excerpt));
       ovChips(link, (post.tags || []).map((tag) => `#${tag}`));
       link.append(make("span", "ov-go", "Read post →"));
-      postCards.push(link);
-      grid.append(link);
+      cardEl.append(saveBtn, link);
+      postCards.push(cardEl);
+      grid.append(cardEl);
     }
-    for (const tag of tags) {
-      const btn = make("button", "pg-filter", `#${tag}`);
-      btn.type = "button";
-      btn.dataset.tag = tag;
-      filters.append(btn);
-    }
-    const countEl = make("p", "pg-count", `Showing all ${posts.length} post${posts.length === 1 ? "" : "s"}`);
-    countEl.setAttribute("role", "status");
-    const applyTag = (tag) => {
+
+    const empty = make("div", "bp-empty");
+    empty.hidden = true;
+    empty.append(make("b", "", "No posts match those filters."), make("span", "", "Try another type, tag or search term."));
+    const resetBtn = make("button", "ov-btn", "Reset filters");
+    resetBtn.type = "button";
+    resetBtn.addEventListener("click", () => resetFilters());
+    empty.append(resetBtn);
+
+    const syncKindInk = () => {
+      const on = kindButtons.find((btn) => btn.classList.contains("is-on"));
+      if (!on || !on.isConnected) {
+        kindInk.style.opacity = "0";
+        return;
+      }
+      kindInk.style.opacity = "1";
+      kindInk.style.width = `${on.offsetWidth}px`;
+      kindInk.style.height = `${on.offsetHeight}px`;
+      kindInk.style.transform = `translate(${on.offsetLeft}px, ${on.offsetTop}px)`;
+    };
+    window.addEventListener("resize", syncKindInk, { passive: true });
+
+    const apply = () => {
+      const words = state.q.toLowerCase().split(/\s+/).filter(Boolean);
       let shown = 0;
-      for (const c of postCards) {
-        const hit = !tag || (c.dataset.tags || "").split(" ").includes(tag);
-        c.hidden = !hit;
+      for (const card of postCards) {
+        const kindOk = !state.kind || card.dataset.kind === state.kind;
+        const tagOk = !state.tag || (card.dataset.tags || "").split(" ").includes(state.tag);
+        const qOk = words.every((w) => (card.dataset.search || "").includes(w));
+        const savedOk = !state.saved || blog.isSaved(card.dataset.slug);
+        const hit = kindOk && tagOk && qOk && savedOk;
+        card.hidden = !hit;
         if (hit) {
           shown++;
-          c.classList.remove("pg-pop");
-          void c.offsetWidth;
-          c.classList.add("pg-pop");
+          card.classList.remove("pg-pop");
+          void card.offsetWidth;
+          card.classList.add("pg-pop");
         }
       }
-      for (const b of filters.querySelectorAll(".pg-filter")) b.classList.toggle("is-on", b.dataset.tag === (tag || ""));
-      countEl.textContent = tag ? `Showing ${shown} of ${posts.length} posts · #${tag}` : `Showing all ${posts.length} post${posts.length === 1 ? "" : "s"}`;
+      for (const btn of kindButtons) {
+        const on = (btn.dataset.kind || "") === state.kind;
+        btn.classList.toggle("is-on", on);
+        btn.setAttribute("aria-selected", String(on));
+      }
+      for (const btn of tagButtons) btn.classList.toggle("is-on", (btn.dataset.tag || "") === state.tag);
+      const savedCount = posts.filter((post) => blog.isSaved(post.slug)).length;
+      savedBtn.textContent = `★ Saved · ${savedCount}`;
+      savedBtn.classList.toggle("is-on", state.saved);
+      for (const btn of saveButtons) {
+        const on = blog.isSaved(btn.dataset.saveSlug);
+        btn.textContent = on ? "★" : "☆";
+        btn.setAttribute("aria-pressed", String(on));
+        btn.classList.toggle("is-saved", on);
+      }
+      const bits = [];
+      if (state.kind) bits.push(state.kind);
+      if (state.tag) bits.push(`#${state.tag}`);
+      if (state.q.trim()) bits.push(`“${state.q.trim()}”`);
+      if (state.saved) bits.push("Saved");
+      countEl.textContent = bits.length ? `Showing ${shown} of ${posts.length} post${posts.length === 1 ? "" : "s"} · ${bits.join(" · ")}` : `Showing all ${posts.length} post${posts.length === 1 ? "" : "s"}`;
+      empty.hidden = shown > 0 || !posts.length;
+      requestAnimationFrame(syncKindInk);
     };
-    filters.addEventListener("click", (event) => {
-      const btn = event.target instanceof Element ? event.target.closest(".pg-filter") : null;
-      if (btn) applyTag(btn.dataset.tag || "");
+
+    const resetFilters = () => {
+      state.kind = "";
+      state.tag = "";
+      state.q = "";
+      state.saved = false;
+      searchInput.value = "";
+      apply();
+    };
+
+    kindTabs.addEventListener("click", (event) => {
+      const btn = event.target instanceof Element ? event.target.closest(".ars-tab") : null;
+      if (!btn) return;
+      state.kind = btn.dataset.kind || "";
+      apply();
     });
-    root.append(filters, countEl);
-    if (posts.length) root.append(grid);
+    tagRow.addEventListener("click", (event) => {
+      const btn = event.target instanceof Element ? event.target.closest(".pg-filter") : null;
+      if (!btn) return;
+      state.tag = btn.dataset.tag || "";
+      apply();
+    });
+    savedBtn.addEventListener("click", () => {
+      state.saved = !state.saved;
+      apply();
+    });
+    searchInput.addEventListener("input", () => {
+      state.q = searchInput.value;
+      apply();
+    });
+    document.addEventListener("amnx:saved", () => {
+      if (kindTabs.isConnected) apply();
+    });
+
+    root.append(controls, tagRow, countEl);
+    if (posts.length) root.append(grid, empty);
     else root.append(make("p", "ov-nohit", "No posts yet."));
+    apply();
+    requestAnimationFrame(() => requestAnimationFrame(syncKindInk));
   } else if (kind === "page-content") {
     const items = content.content?.items || [];
     const channel = content.content?.channel || "";
@@ -2628,6 +2806,7 @@ applyTheme(saved && palettes.has(saved) ? saved : DEFAULT_THEME);
 setupOverviewNav();
 setupScrollProgress();
 setupPalette();
+window.addEventListener("amnx:toast", (event) => showToast(String(event.detail || "")));
 
 const hashId = decodeURIComponent(location.hash.slice(1));
 const isReadHash = hashId.startsWith("read/");

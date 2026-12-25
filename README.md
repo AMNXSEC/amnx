@@ -16,7 +16,7 @@ Home is a compact overview (hero + teasers); every navbar item opens its own ful
 - **work/** — Roxy and Roxy-AI workflow notes.
 - **arsenal/** — curated languages, tools, and skills.
 - **content/** — YouTube shorts and videos.
-- **blog/** — posts as markdown files in `blog/posts/`, with a read-only reader view. Writing happens in the Sveltia CMS admin panel at `/admin/` (see below).
+- **blog/** — posts as markdown files in `blog/posts/`. Elite read-only blog: kind tabs (Write-up · Methodology · Vulnerability Note · Bug Bounty Report · Achievement · Research), live search, tags, saves (local browser), auto-generated covers; full-screen reader at `#read/<slug>` with cover, facts card, TL;DR, TOC (active highlight), reading progress, related research, prev/next cards, copy-link/share/save/terminal actions, ←/→ post keys and back-to-top. Writing happens in the Sveltia CMS admin panel at `/admin/` (see below).
 - **courses/** — courses as markdown files in `courses/`. Add/edit them in `/admin/` → **Courses**; a cover is auto-generated when none is uploaded.
 - **themes/** — theme picker.
 
@@ -74,7 +74,7 @@ node scripts/build-data.mjs
 
 This updates `site/content.json`, the themes, the wall, and the HTML/JS data fields offline. Use `node scripts/build-data.mjs --fetch-github` only if you have the GitHub CLI (`gh`) set up and want fresh GitHub stats.
 
-Blog posts are one markdown file per post in `blog/posts/<slug>.md` (YAML frontmatter: `title`, `date`, `tags`, `excerpt`, `updated`; body below the frontmatter). `scripts/build-data.mjs` bakes them into `site/content.json` — locally, and in CI on every deploy — so a new commit appears on the site automatically. The legacy `blog/posts.json` is now an empty fallback and can be ignored. Uploaded images go to `blog/assets/`.
+Blog posts are one markdown file per post in `blog/posts/<slug>.md`. Frontmatter: `title`, `date`, `kind` (Write-up / Methodology / Vulnerability Note / Bug Bounty Report / Achievement / Research), `tags`, `tools` (optional list), `tldr` (optional list), `severity` (optional), `excerpt`, `cover` (optional — empty = auto-generated `site/assets/blog-covers/<slug>.svg`), `updated`; body markdown below. `scripts/build-data.mjs` bakes them into `site/content.json` — locally, and in CI on every deploy — so a new commit appears on the site automatically. The legacy `blog/posts.json` is now an empty fallback and can be ignored. Uploaded images go to `blog/assets/`.
 
 ### YouTube sync
 
@@ -105,6 +105,7 @@ Courses are one markdown file per course in `courses/<slug>.md`. In `/admin/` op
 | `portfolio.config.json` | Main data file for the site |
 | `scripts/build-data.mjs` | Syncs config and blog posts into `site/content.json` and assets |
 | `blog/posts/*.md` | Blog posts (one markdown file per post, written via `/admin/`) |
+| `site/assets/blog-covers/` | Auto-generated post covers (SVG) |
 | `courses/*.md` | Courses (one markdown file per course, written via `/admin/`) |
 | `site/assets/courses/` | Auto-generated course covers (SVG) |
 | `blog/posts.json` | Legacy fallback post list (empty; superseded by `blog/posts/*.md`) |

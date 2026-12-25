@@ -1,4 +1,5 @@
 ---
+kind: Write-up
 title: "IDOR in Practice: Finding and Proving Broken Object-Level Authorization"
 date: 2026-12-20
 tags:

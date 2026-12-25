@@ -417,11 +417,17 @@ function readMarkdownPosts() {
       if (!title) return [];
       const date = String(fm.date || TODAY).slice(0, 10);
       const tags = Array.isArray(fm.tags) ? fm.tags.map(String).filter(Boolean) : String(fm.tags || "").split(",").map((t) => t.trim()).filter(Boolean);
+      const list = (value) => (Array.isArray(value) ? value.map(String).filter(Boolean) : String(value || "").split(",").map((t) => t.trim()).filter(Boolean));
       return [{
         slug: name.replace(/\.md$/i, ""),
         title,
         date,
+        kind: String(fm.kind || "Write-up").trim(),
         tags,
+        tools: list(fm.tools),
+        tldr: list(fm.tldr),
+        severity: String(fm.severity || "").trim(),
+        cover: String(fm.cover || "").trim(),
         excerpt: String(fm.excerpt || "").trim(),
         body: body.replace(/^\n+/, ""),
         updated: String(fm.updated || date),
@@ -556,6 +562,72 @@ const courses = readCourses().map((course, index) => {
   write(`site/${autoCover}`, courseCoverSvg(course, index));
   const custom = course.cover && !/^https?:\/\//i.test(course.cover) ? course.cover.replace(/^(?:\.\.\/)+/, "") : "";
   return { ...course, cover: custom || autoCover };
+});
+
+// ---------- 6.6. Blog covers (auto-generated when a post has no cover) ----------
+function postGlyph(kind) {
+  const k = String(kind || "").toLowerCase();
+  if (/method/.test(k)) return "layers";
+  if (/report|vuln/.test(k)) return "shield";
+  if (/achiev/.test(k)) return "star";
+  if (/research/.test(k)) return "recon";
+  return "terminal";
+}
+
+function postCoverSvg(post, index) {
+  const accent = COVER_ACCENTS[index % 3 === 0 ? 0 : index % 3 === 1 ? 4 : 1]; // crimson family
+  const kind = String(post.kind || "Write-up");
+  const glyph = postGlyph(kind);
+  const title = String(post.title || "");
+  let lines = wrapLabel(title, 24);
+  if (lines.length > 2) lines = wrapLabel(title, 32);
+  const size = lines.length > 2 ? 31 : lines.length > 1 ? 37 : 42;
+  const titleY = lines.length > 2 ? 258 : lines.length > 1 ? 292 : 316;
+  const spans = lines.slice(0, 3).map((line, i) => `<tspan x="64" dy="${i === 0 ? 0 : Math.round(size * 1.16)}">${escXml(line)}</tspan>`).join("");
+  const tags = (post.tags || []).slice(0, 4).map((t) => `#${t}`).join("   ");
+  const num = String(index + 1).padStart(2, "0");
+  const glyphs = {
+    layers: `<path d="M2 8 12 3l10 5-10 5z"/><path d="M2 12l10 5 10-5"/><path d="M2 16l10 5 10-5"/>`,
+    shield: `<path d="M12 2l9 4v6c0 5-4 9-9 10-5-1-9-5-9-10V6z"/><path d="M8.5 12.2l2.4 2.4 4.6-4.8"/>`,
+    star: `<path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/>`,
+    recon: `<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/><path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5"/>`,
+    terminal: "",
+  };
+  const glyphBody = glyph === "terminal"
+    ? `<text x="112" y="185" text-anchor="middle" font-family="'IBM Plex Mono','DejaVu Sans Mono',monospace" font-size="44" font-weight="700" fill="${accent}">&gt;_</text>`
+    : `<g transform="translate(82 140) scale(2.5)" fill="none" stroke="${accent}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${glyphs[glyph]}</g>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-label="${escXml(title)} cover">
+<defs>
+<radialGradient id="glow" cx="82%" cy="18%" r="70%"><stop offset="0" stop-color="${accent}" stop-opacity=".24"/><stop offset=".55" stop-color="${accent}" stop-opacity="0"/></radialGradient>
+<linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#090607" stop-opacity=".08"/><stop offset="1" stop-color="#090607" stop-opacity=".92"/></linearGradient>
+<pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#f0e2e5" stroke-opacity=".055"/></pattern>
+<pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="1" fill="#000" fill-opacity=".22"/></pattern>
+</defs>
+<rect width="800" height="450" fill="#090607"/>
+<rect width="800" height="450" fill="url(#glow)"/>
+<rect width="800" height="450" fill="url(#grid)"/>
+<rect width="800" height="450" fill="url(#shade)"/>
+<text x="642" y="392" font-family="'IBM Plex Mono','DejaVu Sans Mono',monospace" font-size="230" font-weight="700" fill="none" stroke="${accent}" stroke-opacity=".16" text-anchor="end">${num}</text>
+<rect x="64" y="44" width="${16 + kind.length * 10.5}" height="32" rx="16" fill="none" stroke="${accent}" stroke-opacity=".65"/>
+<text x="${72 + (kind.length * 10.5) / 2}" y="65" text-anchor="middle" font-family="'IBM Plex Mono','DejaVu Sans Mono',monospace" font-size="13" letter-spacing="1.4" fill="${accent}">${escXml(kind.toUpperCase())}</text>
+<text x="736" y="65" text-anchor="end" font-family="'IBM Plex Mono','DejaVu Sans Mono',monospace" font-size="12" letter-spacing="2" fill="#967780">AMNX // WRITE-UPS</text>
+<rect x="64" y="122" width="96" height="96" rx="22" fill="${accent}" fill-opacity=".07" stroke="${accent}" stroke-opacity=".55"/>
+${glyphBody}
+<text x="64" y="${titleY}" font-family="'IBM Plex Mono','DejaVu Sans Mono',monospace" font-size="${size}" font-weight="700" fill="#f0e2e5" letter-spacing="-.5">${spans}</text>
+<rect x="64" y="372" width="672" height="1.5" fill="${accent}" fill-opacity=".28"/>
+<text x="64" y="404" font-family="'IBM Plex Mono','DejaVu Sans Mono',monospace" font-size="13" letter-spacing="1.4" fill="${accent}">${escXml(tags.toUpperCase())}</text>
+<circle cx="736" cy="400" r="5" fill="${accent}"/>
+<rect width="800" height="450" fill="url(#scan)"/>
+<rect x=".75" y=".75" width="798.5" height="448.5" fill="none" stroke="#f0e2e5" stroke-opacity=".14"/>
+</svg>
+`;
+}
+
+blogPosts = blogPosts.map((post, index) => {
+  const autoCover = `assets/blog-covers/${post.slug}.svg`;
+  write(`site/${autoCover}`, postCoverSvg(post, index));
+  const custom = post.cover && !/^https?:\/\//i.test(post.cover) ? String(post.cover).replace(/^(?:\.\.\/)+/, "") : "";
+  return { ...post, cover: custom || autoCover };
 });
 
 // ---------- 6.8. SEO artifacts: RSS feed, sitemap, robots ----------

@@ -1,4 +1,5 @@
 ---
+kind: Methodology
 title: 'Authentication Testing: Sessions, Tokens and'
 date: 2026-12-22
 tags:
