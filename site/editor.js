@@ -1,10 +1,5 @@
-import { createArchive } from "./archive.js";
-import { createWatch } from "./watch.js";
 import { createBar } from "./bar.js";
-import { createWheel } from "./wheel.js";
-import { createTerminal } from "./terminal.js";
 import { createTips } from "./tip.js";
-import { createLightbox, zoomButton } from "./lightbox.js";
 import { createBlog } from "./blog.js";
 import { readMinutes } from "./markdown.js";
 import { createArtifacts } from "./artifacts.js";
@@ -92,6 +87,16 @@ let clearTimer = 0;
 let command = null;
 let watch = null;
 let wheel = null;
+let terminal = null;
+let lightbox = null;
+let createWatch = null;
+let createWheel = null;
+let createTerminal = null;
+let createLightbox = null;
+let createArchive = null;
+let zoomButton = null;
+let enginePromise = null;
+let engineInitial = 0;
 let hero = null;
 let typingBar = false;
 let overviewArtifacts = null;
@@ -188,18 +193,6 @@ paintKeys();
 function paintTyping() {
   bar.setTyping(typingBar || typingTerm);
 }
-
-const lightbox = createLightbox({ onOpen: () => tips.hide() });
-const terminal = createTerminal(buffer, {
-  lightbox,
-  get watch() {
-    return watch;
-  },
-  onTyping(on) {
-    typingTerm = on;
-    paintTyping();
-  },
-});
 
 function clearSoon(ms = 2400) {
   clearTimeout(clearTimer);
@@ -1904,8 +1897,9 @@ function refreshView() {
   }
 }
 
-function open(entry, force = false) {
+async function open(entry, force = false) {
   if (entry === openEntry && !force) return;
+  if (entry && !entry.page && entry.kind !== "overview") await ensureEngine();
   if (cleanup) cleanup();
   cleanup = null;
   hero = null;
@@ -1926,12 +1920,12 @@ function open(entry, force = false) {
     const project = entry.data;
     winbar.textContent = `zsh — ${project.section === "work" ? "~/work" : "~/hunt"}/${project.repo}`;
     tabFile.textContent = `/${project.repo}`;
-    terminal.show(projectSpec(project));
-    cleanup = () => terminal.destroy();
+    terminal?.show(projectSpec(project));
+    cleanup = () => terminal?.destroy();
   } else if (entry.page) {
     winbar.textContent = `amnxsec — ~/${entry.label}`;
     tabFile.textContent = `/${entry.label}/`;
-    terminal.destroy();
+    terminal?.destroy();
     buffer.replaceChildren();
     const host = make("div", "pg-host");
     buffer.append(host);
@@ -1947,7 +1941,7 @@ function open(entry, force = false) {
   } else if (entry.kind === "overview") {
     winbar.textContent = `overview — ~ · ${about.name}`;
     tabFile.textContent = "/overview/";
-    terminal.destroy();
+    terminal?.destroy();
     buffer.replaceChildren();
     const host = make("div", "ov-host");
     buffer.append(host);
@@ -1963,56 +1957,56 @@ function open(entry, force = false) {
   } else if (entry.kind === "about") {
     winbar.textContent = `zsh — ~ · ${about.name}`;
     tabFile.textContent = "/";
-    hero = terminal.show(aboutSpec());
+    hero = terminal?.show(aboutSpec());
     cleanup = () => {
-      terminal.destroy();
+      terminal?.destroy();
       hero = null;
     };
   } else if (entry.kind === "stack") {
     winbar.textContent = `zsh — ~ · arsenal`;
     tabFile.textContent = "/arsenal/";
-    terminal.show(stackSpec());
-    cleanup = () => terminal.destroy();
+    terminal?.show(stackSpec());
+    cleanup = () => terminal?.destroy();
   } else if (entry.kind === "work") {
     const orgs = (content.work || []).map((w) => w.org).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).slice(0, 4);
     winbar.textContent = orgs.length ? `work/ — ${orgs.join(" · ")}` : "work/";
     tabFile.textContent = "/work/";
-    terminal.show(workSpec());
-    cleanup = () => terminal.destroy();
+    terminal?.show(workSpec());
+    cleanup = () => terminal?.destroy();
   } else if (entry.kind === "talks") {
     winbar.textContent = `talks/ — ${(content.talks || []).length} talks`;
     tabFile.textContent = "/talks/";
-    terminal.show(talksSpec());
-    cleanup = () => terminal.destroy();
+    terminal?.show(talksSpec());
+    cleanup = () => terminal?.destroy();
   } else if (entry.kind === "content") {
     const total = (content.content?.items || []).length;
     winbar.textContent = `content/ — ${total} item${total === 1 ? "" : "s"} · youtube`;
     tabFile.textContent = "/content/";
-    terminal.show(contentSpec());
-    cleanup = () => terminal.destroy();
+    terminal?.show(contentSpec());
+    cleanup = () => terminal?.destroy();
   } else if (entry.kind === "courses") {
     const total = (content.courses || []).length;
     winbar.textContent = `courses/ — ${total} course${total === 1 ? "" : "s"}`;
     tabFile.textContent = "/courses/";
-    terminal.show(coursesSpec());
-    cleanup = () => terminal.destroy();
+    terminal?.show(coursesSpec());
+    cleanup = () => terminal?.destroy();
   } else if (entry.kind === "blog") {
     const total = blog.list().length;
     winbar.textContent = `blog/ — ${total} post${total === 1 ? "" : "s"}`;
     tabFile.textContent = "/blog/";
-    terminal.show(blogSpec());
-    cleanup = () => terminal.destroy();
+    terminal?.show(blogSpec());
+    cleanup = () => terminal?.destroy();
   } else if (entry.kind === "post") {
     winbar.textContent = `blog/ — ${entry.data.title}`;
     tabFile.textContent = `/blog/${entry.data.slug}`;
-    terminal.show(postSpec(entry.data));
-    cleanup = () => terminal.destroy();
+    terminal?.show(postSpec(entry.data));
+    cleanup = () => terminal?.destroy();
   } else if (entry.kind === "themes") {
     const included = themes.filter((theme) => theme.included).length;
     winbar.textContent = `themes/ — ${themes.length} themes · ${included} built-in`;
     tabFile.textContent = "/themes/";
-    terminal.show(themesSpec());
-    cleanup = () => terminal.destroy();
+    terminal?.show(themesSpec());
+    cleanup = () => terminal?.destroy();
     typeCmd(":e themes/");
   }
 }
@@ -2108,18 +2102,20 @@ function findEntry(name) {
 
 let child = null;
 let lastChild = "";
-function goTo(entry) {
+async function goTo(entry) {
+  if (!entry) return;
+  if (!entry.page && entry.kind !== "overview") await ensureEngine();
   const parent = entries.find((candidate) => candidate.id === entry.parent);
   const k = items.findIndex((item) => item.entry === (parent || entry));
-  if (k < 0) {
-    open(entry);
+  if (k < 0 || !wheel) {
+    await open(entry);
     return;
   }
   child = parent ? entry : null;
-  wheel.select(k);
-  wheel.commitNow();
+  wheel?.select(k);
+  wheel?.commitNow();
   child = null;
-  open(entry);
+  await open(entry);
 }
 
 function schemes(name) {
@@ -2226,7 +2222,7 @@ document.addEventListener("keydown", (event) => {
   const inBuffer = target && (target === buffer || buffer.contains(target));
   if (event.key === "Tab" && !event.shiftKey) {
     event.preventDefault();
-    if (inBuffer) wheel.focus();
+    if (inBuffer) wheel?.focus();
     else buffer.focus({ preventScroll: true });
     return;
   }
@@ -2240,29 +2236,29 @@ document.addEventListener("keydown", (event) => {
     else if (event.key === "G") scroller.scrollTo({ top: scroller.scrollHeight });
     else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
       event.preventDefault();
-      terminal.step(event.key === "ArrowRight" ? 1 : -1);
-    } else if (event.key === " " && !target.closest("button, a") && terminal.toggle()) event.preventDefault();
-    else if (event.key === "Enter" && !target.closest("button, a") && terminal.zoom()) event.preventDefault();
-    else if (event.key === "h" || event.key === "Escape") wheel.focus();
+      terminal?.step(event.key === "ArrowRight" ? 1 : -1);
+    } else if (event.key === " " && !target.closest("button, a") && terminal?.toggle()) event.preventDefault();
+    else if (event.key === "Enter" && !target.closest("button, a") && terminal?.zoom()) event.preventDefault();
+    else if (event.key === "h" || event.key === "Escape") wheel?.focus();
     return;
   }
   if (target?.closest("a, button:not(.wheel-item)") && event.key === "Enter") return;
   if (event.key === "j" || event.key === "ArrowDown") {
     event.preventDefault();
-    wheel.step(1);
+    wheel?.step(1);
   } else if (event.key === "k" || event.key === "ArrowUp") {
     event.preventDefault();
-    wheel.step(-1);
+    wheel?.step(-1);
   } else if (event.key === "l" || event.key === "ArrowRight") {
     event.preventDefault();
-    terminal.step(1);
+    terminal?.step(1);
   } else if (event.key === "h" || event.key === "ArrowLeft") {
     event.preventDefault();
-    terminal.step(-1);
+    terminal?.step(-1);
   } else if (event.key === "Enter") {
     event.preventDefault();
-    wheel.commitNow();
-    const { item } = wheel.current();
+    wheel?.commitNow();
+    const { item } = wheel?.current();
     if (openEntry?.parent === item.entry.id) open(item.entry);
     if (openEntry?.kind === "talks") (buffer.querySelector(".arc-card") || buffer).focus({ preventScroll: true });
     else if (openEntry?.kind !== "themes") buffer.focus({ preventScroll: true });
@@ -2300,6 +2296,80 @@ narrow.addEventListener("change", () => {
   paintKeys();
 });
 
+/* ---------- Lazy terminal engine (watch/worm + wheel + terminal + lightbox) ---------- */
+function initWheelEngine(initialIndex = 0) {
+  wheel = createWheel(wheelHost, {
+    items,
+    days,
+    palettes: content.palettes,
+    stack,
+    initial: initialIndex,
+    onChange(item) {
+      tabFile.textContent = `/${item.entry.kind === "project" ? item.entry.id : item.label}`;
+    },
+    onCommit(item) {
+      if (!booted) return;
+      open(child?.parent === item.entry.id ? child : item.entry);
+      const center = wheel?.centerOf();
+      if (center) watch?.focus(center.x, center.y);
+    },
+    onPick(item) {
+      if (openEntry?.parent === item.entry.id) open(item.entry);
+      if (!narrow.matches) return;
+      setTimeout(() => {
+        wheel?.commitNow();
+        closeDrawer();
+      }, reduced.matches ? 0 : 170);
+    },
+  });
+  wheelHost.classList.add("is-in");
+  wheel?.form();
+}
+
+function ensureEngine(initialIndex) {
+  if (typeof initialIndex === "number" && Number.isFinite(initialIndex)) engineInitial = initialIndex;
+  if (enginePromise) return enginePromise;
+  enginePromise = (async () => {
+    const [watchMod, wheelMod, terminalMod, lightboxMod, archiveMod] = await Promise.all([
+      import("./watch.js"),
+      import("./wheel.js"),
+      import("./terminal.js"),
+      import("./lightbox.js"),
+      import("./archive.js"),
+    ]);
+    createWatch = watchMod.createWatch;
+    createWheel = wheelMod.createWheel;
+    createTerminal = terminalMod.createTerminal;
+    createLightbox = lightboxMod.createLightbox;
+    createArchive = archiveMod.createArchive;
+    zoomButton = lightboxMod.zoomButton;
+    lightbox = createLightbox({ onOpen: () => tips.hide() });
+    terminal = createTerminal(buffer, {
+      lightbox,
+      get watch() {
+        return watch;
+      },
+      onTyping(on) {
+        typingTerm = on;
+        paintTyping();
+      },
+    });
+    watch = createWatch({
+      layer: $(".overlay"),
+      deskHost: $(".desk"),
+      eyeHost: $(".eye-host"),
+      buffer,
+      status: barHost,
+      onState: (state) => bar.setState(state),
+      family,
+      den,
+      wormOn,
+    });
+    initWheelEngine(engineInitial);
+  })();
+  return enginePromise;
+}
+
 const tips = createTips();
 const family = { box: () => (openEntry?.kind === "about" && hero?.family?.()) || null, fire: (ms) => hero?.fire?.(ms) };
 const den = $(".den");
@@ -2321,7 +2391,6 @@ den.addEventListener("click", () => {
     else localStorage.removeItem(WORM_KEY);
   } catch {}
 });
-watch = createWatch({ layer: $(".overlay"), deskHost: $(".desk"), eyeHost: $(".eye-host"), buffer, status: barHost, onState: (state) => bar.setState(state), family, den, wormOn });
 let saved = null;
 try {
   saved = localStorage.getItem(THEME_KEY);
@@ -2339,42 +2408,23 @@ const initialItem = entryOf(initialEntry);
 function entryOf(entry) {
   return entries.find((candidate) => candidate.id === entry.parent) || (entry.section === "work" ? entries.find((candidate) => candidate.kind === "work") : null) || entry;
 }
-wheel = createWheel(wheelHost, {
-  items,
-  days,
-  palettes: content.palettes,
-  stack,
-  initial: Math.max(0, items.findIndex((item) => item.entry === initialItem)),
-  onChange(item) {
-    tabFile.textContent = `/${item.entry.kind === "project" ? item.entry.id : item.label}`;
-  },
-  onCommit(item) {
-    if (!booted) return;
-    open(child?.parent === item.entry.id ? child : item.entry);
-    const center = wheel.centerOf();
-    if (center) watch?.focus(center.x, center.y);
-  },
-  onPick(item) {
-    if (openEntry?.parent === item.entry.id) open(item.entry);
-    if (!narrow.matches) return;
-    setTimeout(() => {
-      wheel.commitNow();
-      closeDrawer();
-    }, reduced.matches ? 0 : 170);
-  },
-});
-if (!reduced.matches) await typeCmd(":e ~/hunt", 18);
-wheelHost.classList.add("is-in");
-wheel.form();
-booted = true;
-child = initialEntry.parent ? initialEntry : null;
-wheel.commitNow();
-child = null;
-if (!openEntry) {
-  const { item } = wheel.current();
-  open(item.entry);
+const terminalStart = !(initialEntry.kind === "overview" || initialEntry.page);
+if (terminalStart) {
+  await ensureEngine(Math.max(0, items.findIndex((item) => item.entry === initialItem)));
+  if (!reduced.matches) await typeCmd(":e ~/hunt", 18);
+  booted = true;
+  child = initialEntry.parent ? initialEntry : null;
+  wheel?.commitNow();
+  child = null;
+  if (!openEntry) {
+    const current = wheel?.current();
+    if (current) open(current.item.entry);
+  }
+  if (openEntry !== initialEntry) open(initialEntry);
+} else {
+  booted = true;
+  await open(initialEntry);
 }
-if (openEntry !== initialEntry) open(initialEntry);
 if (isReadHash) {
   const bootPost = blog.get(hashId.slice(5));
   if (bootPost) openPostReader(bootPost);
