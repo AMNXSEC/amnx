@@ -761,6 +761,9 @@ function buildArsenalBoard() {
   const tabs = make("div", "ars-tabs");
   tabs.setAttribute("role", "tablist");
   tabs.setAttribute("aria-label", "Arsenal categories");
+  const tabInk = make("span", "ars-tab-ink");
+  tabInk.setAttribute("aria-hidden", "true");
+  tabs.append(tabInk);
   const body = make("div", "ars-tab-body");
   const tabButtons = [];
   const panels = [];
@@ -770,7 +773,7 @@ function buildArsenalBoard() {
     tab.type = "button";
     tab.dataset.tab = id;
     tab.dataset.tabName = label;
-    if (count) tab.dataset.count = String(count);
+    if (count) tab.dataset.n = String(count);
     tab.setAttribute("role", "tab");
     tab.setAttribute("aria-selected", "false");
     tab.textContent = label;
@@ -785,6 +788,19 @@ function buildArsenalBoard() {
     tabButtons.push(tab);
     panels.push(panel);
   };
+
+  const syncTabInk = () => {
+    const on = tabButtons.find((tab) => tab.classList.contains("is-on"));
+    if (!on || !on.isConnected || !tabs.isConnected) {
+      tabInk.style.opacity = "0";
+      return;
+    }
+    tabInk.style.opacity = "1";
+    tabInk.style.width = `${on.offsetWidth}px`;
+    tabInk.style.height = `${on.offsetHeight}px`;
+    tabInk.style.transform = `translate(${on.offsetLeft}px, ${on.offsetTop}px)`;
+  };
+  window.addEventListener("resize", syncTabInk, { passive: true });
 
   let tessPulseReady = false;
   let tessPulseTimer = 0;
@@ -803,6 +819,7 @@ function buildArsenalBoard() {
         panel.classList.add("ars-anim");
       }
     }
+    requestAnimationFrame(syncTabInk);
     if (tessPulseReady) {
       board.classList.remove("is-pulse");
       void board.offsetWidth;
@@ -872,6 +889,7 @@ function buildArsenalBoard() {
 
   board.append(tabs, tessCol, body, fwCol);
   tessPulseReady = true;
+  requestAnimationFrame(() => requestAnimationFrame(syncTabInk));
   return board;
 }
 
