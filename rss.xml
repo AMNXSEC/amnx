@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>AMAN — AMNXSEC</title>
+    <link>https://amnxsec.github.io/amnx/</link>
+    <atom:link href="https://amnxsec.github.io/amnx/rss.xml" rel="self" type="application/rss+xml"/>
+    <description>AMAN (AMNXSEC) — I explore web and API security, investigate how applications handle trust and access, and build tools to make security testing more effective.</description>
+    <language>en</language>
+    <lastBuildDate>Fri, 25 Dec 2026 10:22:20 GMT</lastBuildDate>
+    <item>
+      <title>Authentication Testing: Sessions, Tokens and</title>
+      <link>https://amnxsec.github.io/amnx/site/#read/authentication-testing-sessions-tokens-mfa</link>
+      <guid isPermaLink="false">https://amnxsec.github.io/amnx/site/#read/authentication-testing-sessions-tokens-mfa</guid>
+      <pubDate>Tue, 22 Dec 2026 00:00:00 GMT</pubDate>
+      <description>A practical map of authentication testing: login, password reset, MFA, sessions, JWT and OAuth, with the evidence each bug needs.</description>
+      <category>authentication</category><category>sessions</category><category>jwt</category><category>mfa</category><category>bug-bounty</category>
+    </item>
+    <item>
+      <title>IDOR in Practice: Finding and Proving Broken Object-Level Authorization</title>
+      <link>https://amnxsec.github.io/amnx/site/#read/idor-broken-object-authorization</link>
+      <guid isPermaLink="false">https://amnxsec.github.io/amnx/site/#read/idor-broken-object-authorization</guid>
+      <pubDate>Sun, 20 Dec 2026 00:00:00 GMT</pubDate>
+      <description>A repeatable way to find IDOR: map object ids, test them with two accounts, prove the impact, and write a report that lands.</description>
+      <category>idor</category><category>access-control</category><category>api</category><category>bug-bounty</category>
+    </item>
+  </channel>
+</rss>

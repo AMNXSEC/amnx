@@ -54,27 +54,45 @@ function syncIdentity() {
   fav = fav.replace(/<title>[^<]*<\/title>/, `<title>${domain}</title>`);
   write("favicon.svg", fav);
 
+  const descRoot = `${esc(ID.name)} (${barTitle}) — ${tagline}`;
+  const descSite = `${esc(ID.name)} (${barTitle}) — Application security research, projects, writing, tools and courses.`;
+  const ogTitle = `${esc(ID.name)} (${barTitle}) — Application Security Research`;
+  // Analytics (free, cookieless). Set portfolio.config.json → analytics.goatcounter = "<code>".
+  const gcCode = String(CONFIG.analytics?.goatcounter || "").trim().replace(/[^a-z0-9-]/gi, "");
+  const analyticsSnippet = gcCode
+    ? `<script data-goatcounter="https://${gcCode}.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>`
+    : "";
+  const injectAnalytics = (html) => html.replace(/<!-- analytics:start -->[\s\S]*?<!-- analytics:end -->/, `<!-- analytics:start -->${analyticsSnippet}<!-- analytics:end -->`);
+
   // index.html
   let idx = read("index.html");
   idx = idx
-    .replace(/<title>[^<]*<\/title>/, `<title>${domain}</title>`)
-    .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${domain} — a wall of security notes and recon. ${tagline}">`)
+    .replace(/<title>[^<]*<\/title>/, `<title>${esc(ID.name)} — ${barTitle} · Application Security Research</title>`)
+    .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${descRoot}">`)
+    .replace(/<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${ogTitle}">`)
+    .replace(/<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${descRoot}">`)
+    .replace(/<meta name="twitter:title" content="[^"]*">/, `<meta name="twitter:title" content="${ogTitle}">`)
+    .replace(/<meta name="twitter:description" content="[^"]*">/, `<meta name="twitter:description" content="${descRoot}">`)
     .replace(/(<a class="brand"[^>]*>.*?<span>)[^<]*(<\/span><\/a>)/s, `$1${domain}$2`)
     .replace(/<a href="https:\/\/x\.com\/[^"]*" rel="me">twitter<\/a>/, `<a href="${xUrl}" rel="me">twitter</a>`)
     .replace(/<h1 class="sr-only">[^<]*<\/h1>/, `<h1 class="sr-only">${domain} — ${tagline}</h1>`)
     .replace(/<p class="note" aria-hidden="true">\/\/ [^<]*<\/p>/, `<p class="note" aria-hidden="true">// ${tagline}</p>`);
-  write("index.html", idx);
+  write("index.html", injectAnalytics(idx));
 
   // site/index.html
   let sIdx = read("site/index.html");
   sIdx = sIdx
-    .replace(/<title>[^<]*<\/title>/, `<title>${domain}</title>`)
-    .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${domain} — recon, projects, notes and themes, opened in a terminal.">`)
+    .replace(/<title>[^<]*<\/title>/, `<title>${esc(ID.name)} — ${barTitle} · Security Researcher</title>`)
+    .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${descSite}">`)
+    .replace(/<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${ogTitle}">`)
+    .replace(/<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${descSite}">`)
+    .replace(/<meta name="twitter:title" content="[^"]*">/, `<meta name="twitter:title" content="${ogTitle}">`)
+    .replace(/<meta name="twitter:description" content="[^"]*">/, `<meta name="twitter:description" content="${descSite}">`)
     .replace(/(<a class="brand"[^>]*>.*?<span>)[^<]*(<\/span><\/a>)/s, `$1${domain}$2`)
     .replace(/<a href="https:\/\/x\.com\/[^"]*" rel="me">twitter<\/a>/, `<a href="${xUrl}" rel="me">twitter</a>`)
     .replace(/<h1 class="sr-only">[^<]*<\/h1>/, `<h1 class="sr-only">${domain} — recon, projects, notes and themes.</h1>`)
     .replace(/<span class="bar-title">[^<]*<\/span>/, `<span class="bar-title">${barTitle}</span>`);
-  write("site/index.html", sIdx);
+  write("site/index.html", injectAnalytics(sIdx));
 
   // glimpse.js
   let glimpse = read("glimpse.js");
@@ -114,15 +132,15 @@ const T = (name, description, light, bg, fg, accent, kw, str, num, fn, type, com
 });
 const THEME_DEFS = [
   // Default: AMNXSEC's black + muted crimson identity.
-  T("Crimson", "Muted crimson on black", false, "#090607", "#f0e2e5", "#d9536a", "#cf566d", "#e3b37a", "#ef9490", "#b28fd6", "#7fa9c9", "#7a5560"),
-  T("Phosphor", "Green phosphor on black", false, "#050806", "#c9f2d9", "#00ff9d", "#00e58a", "#ffd166", "#ff7b72", "#5cd7ff", "#c792ea", "#52705f"),
-  T("Zero Day", "Red alert on black", false, "#0b0507", "#f3d9df", "#ff2e63", "#ff5c7a", "#ffb86b", "#ff8fab", "#7bdff2", "#d0a9ff", "#704c56"),
-  T("Ghost", "Cold cyan shell", false, "#04090f", "#d6ecf7", "#38d6ff", "#38d6ff", "#9be7ff", "#ffb86b", "#6ee7b7", "#b39ddb", "#4a6470"),
-  T("Amber CRT", "Warm CRT amber", false, "#0c0904", "#f3dfb7", "#ffb000", "#ffb000", "#ffe0a3", "#ff8c42", "#e8c170", "#d0b3ff", "#75644a"),
-  T("Hex", "Violet exploit shell", false, "#0a0710", "#e4d8f7", "#b26bff", "#c77dff", "#ffd6a5", "#ff6ec7", "#6ee7ff", "#9d8cff", "#5d4f78"),
-  T("Ransom", "Pink payload on black", false, "#0d0710", "#f2d9ee", "#ff2fb3", "#ff5cc8", "#ffd166", "#ff7a59", "#4fd1ff", "#c9a0e8", "#73506a"),
-  T("Cobalt", "Blue team terminal", false, "#060b14", "#d8e6ff", "#4c8dff", "#6aa7ff", "#9be7ff", "#ffb86b", "#6ee7b7", "#b39ddb", "#4e607a"),
-  T("Dossier", "Leaked docs on paper", true, "#f4f0e6", "#16231b", "#0a7a4a", "#0a6b4a", "#8a5a1a", "#b4532a", "#2c5d8a", "#5a4a8a", "#7a857c"),
+  T("Crimson", "Muted crimson on black", false, "#090607", "#f0e2e5", "#d9536a", "#cf566d", "#e3b37a", "#ef9490", "#b28fd6", "#7fa9c9", "#967780"),
+  T("Phosphor", "Green phosphor on black", false, "#050806", "#c9f2d9", "#00ff9d", "#00e58a", "#ffd166", "#ff7b72", "#5cd7ff", "#c792ea", "#668674"),
+  T("Zero Day", "Red alert on black", false, "#0b0507", "#f3d9df", "#ff2e63", "#ff5c7a", "#ffb86b", "#ff8fab", "#7bdff2", "#d0a9ff", "#97767f"),
+  T("Ghost", "Cold cyan shell", false, "#04090f", "#d6ecf7", "#38d6ff", "#38d6ff", "#9be7ff", "#ffb86b", "#6ee7b7", "#b39ddb", "#6a838f"),
+  T("Amber CRT", "Warm CRT amber", false, "#0c0904", "#f3dfb7", "#ffb000", "#ffb000", "#ffe0a3", "#ff8c42", "#e8c170", "#d0b3ff", "#8f7e61"),
+  T("Hex", "Violet exploit shell", false, "#0a0710", "#e4d8f7", "#b26bff", "#c77dff", "#ffd6a5", "#ff6ec7", "#6ee7ff", "#9d8cff", "#87799f"),
+  T("Ransom", "Pink payload on black", false, "#0d0710", "#f2d9ee", "#ff2fb3", "#ff5cc8", "#ffd166", "#ff7a59", "#4fd1ff", "#c9a0e8", "#97768f"),
+  T("Cobalt", "Blue team terminal", false, "#060b14", "#d8e6ff", "#4c8dff", "#6aa7ff", "#9be7ff", "#ffb86b", "#6ee7b7", "#b39ddb", "#71829b"),
+  T("Dossier", "Leaked docs on paper", true, "#f4f0e6", "#16231b", "#0a7a4a", "#0a6b4a", "#8a5a1a", "#b4532a", "#2c5d8a", "#5a4a8a", "#5d6960"),
 ];
 const shade = (hex, f) =>
   "#" + [1, 3, 5].map((i) => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * f))).toString(16).padStart(2, "0")).join("");
@@ -539,6 +557,37 @@ const courses = readCourses().map((course, index) => {
   const custom = course.cover && !/^https?:\/\//i.test(course.cover) ? course.cover.replace(/^(?:\.\.\/)+/, "") : "";
   return { ...course, cover: custom || autoCover };
 });
+
+// ---------- 6.8. SEO artifacts: RSS feed, sitemap, robots ----------
+const SITE_URL = String(ID.siteUrl || "https://amnxsec.github.io/amnx/").replace(/\/?$/, "/");
+const xmlEsc = (value) => String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const siteDesc = `${ID.name} (${ID.barTitle || "AMNXSEC"}) — ${CONFIG.about?.bio || ID.tagline}`.trim();
+const rssItems = blogPosts
+  .map((post) => {
+    const link = `${SITE_URL}site/#read/${post.slug}`;
+    const date = new Date(`${post.date}T00:00:00Z`);
+    const pub = Number.isNaN(date.getTime()) ? new Date().toUTCString() : date.toUTCString();
+    const cats = (post.tags || []).map((tag) => `<category>${xmlEsc(tag)}</category>`).join("");
+    return `    <item>\n      <title>${xmlEsc(post.title)}</title>\n      <link>${xmlEsc(link)}</link>\n      <guid isPermaLink="false">${xmlEsc(link)}</guid>\n      <pubDate>${pub}</pubDate>\n      <description>${xmlEsc(post.excerpt || post.title)}</description>\n      ${cats}\n    </item>`;
+  })
+  .join("\n");
+write(
+  "rss.xml",
+  `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">\n  <channel>\n    <title>${xmlEsc(ID.name)} — ${xmlEsc(ID.barTitle || "AMNXSEC")}</title>\n    <link>${xmlEsc(SITE_URL)}</link>\n    <atom:link href="${xmlEsc(SITE_URL)}rss.xml" rel="self" type="application/rss+xml"/>\n    <description>${xmlEsc(siteDesc)}</description>\n    <language>en</language>\n    <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>\n${rssItems}\n  </channel>\n</rss>\n`
+);
+const sitemapUrls = [
+  [SITE_URL, TODAY],
+  [`${SITE_URL}site/`, TODAY],
+  ...["about", "work", "blog", "content", "courses", "arsenal", "contact"].flatMap((page) => (page === "courses" && !courses.length ? [] : [[`${SITE_URL}site/#${page}/`, TODAY]])),
+  ...blogPosts.map((post) => [`${SITE_URL}site/#read/${post.slug}`, String(post.updated || post.date).slice(0, 10)]),
+];
+write(
+  "sitemap.xml",
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapUrls
+    .map(([loc, mod]) => `  <url><loc>${xmlEsc(loc)}</loc><lastmod>${mod}</lastmod></url>`)
+    .join("\n")}\n</urlset>\n`
+);
+write("robots.txt", `User-agent: *\nAllow: /\nSitemap: ${SITE_URL}sitemap.xml\n`);
 
 const themeThumbs = Object.fromEntries(themes.map((t) => [t.slug, `assets/themes/${t.slug}.svg`]));
 write("site/content.json", {

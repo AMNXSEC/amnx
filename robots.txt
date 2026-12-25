@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://amnxsec.github.io/amnx/sitemap.xml

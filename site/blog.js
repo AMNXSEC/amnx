@@ -103,7 +103,7 @@ export function createBlog({ content, prefix = "amnx", onChange = () => {} }) {
   let reader = null;
 
   function sharePost(post, button) {
-    const url = `${location.origin}${location.pathname}#blog/${post.slug}`;
+    const url = `${location.origin}${location.pathname}#read/${post.slug}`;
     const data = { title: post.title, text: post.excerpt || post.title, url };
     if (navigator.share) {
       navigator.share(data).catch((error) => {
@@ -182,15 +182,16 @@ export function createBlog({ content, prefix = "amnx", onChange = () => {} }) {
 
   function closeReader() {
     if (!reader) return;
-    const { overlay, onKey, previous } = reader;
+    const { overlay, onKey, previous, onClose } = reader;
     reader = null;
     overlay.remove();
     document.documentElement.classList.remove("rm-open");
     document.removeEventListener("keydown", onKey);
     if (previous?.isConnected) previous.focus?.({ preventScroll: true });
+    onClose?.();
   }
 
-  function openReader(post) {
+  function openReader(post, options = {}) {
     closeReader();
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const overlay = make("div", "rm");
@@ -219,7 +220,7 @@ export function createBlog({ content, prefix = "amnx", onChange = () => {} }) {
     document.addEventListener("keydown", onKey);
     document.documentElement.classList.add("rm-open");
     document.body.append(overlay);
-    reader = { overlay, onKey, previous };
+    reader = { overlay, onKey, previous, onClose: options.onClose || null };
     onScroll();
     overlay.querySelector(".rm-bar .article-btn")?.focus({ preventScroll: true });
   }
@@ -245,6 +246,7 @@ export function createBlog({ content, prefix = "amnx", onChange = () => {} }) {
     renderArticle,
     openReader,
     closeReader,
+    isReading: () => Boolean(reader),
     formatDate,
   };
 }

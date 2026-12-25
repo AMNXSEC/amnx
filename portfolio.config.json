@@ -7,7 +7,8 @@
     "domain": "amnxsec",
     "tagline": "Application Security Research. Built Through Curiosity.",
     "github": "AMNXSEC",
-    "storagePrefix": "amnx"
+    "storagePrefix": "amnx",
+    "siteUrl": "https://amnxsec.github.io/amnx/"
   },
   "about": {
     "bio": "I explore web and API security, investigate how applications handle trust and access, and build tools to make security testing more effective.",
@@ -227,5 +228,8 @@
         ]
       }
     ]
+  },
+  "analytics": {
+    "goatcounter": ""
   }
 }

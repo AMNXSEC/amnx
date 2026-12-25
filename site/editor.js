@@ -781,6 +781,8 @@ function buildArsenalBoard() {
     panels.push(panel);
   };
 
+  let tessPulseReady = false;
+  let tessPulseTimer = 0;
   const select = (id) => {
     for (const tab of tabButtons) {
       const on = tab.dataset.tab === id;
@@ -788,7 +790,21 @@ function buildArsenalBoard() {
       tab.setAttribute("aria-selected", String(on));
       tab.tabIndex = on ? 0 : -1;
     }
-    for (const panel of panels) panel.hidden = panel.dataset.tab !== id;
+    for (const panel of panels) {
+      panel.hidden = panel.dataset.tab !== id;
+      if (panel.dataset.tab === id) {
+        panel.classList.remove("ars-anim");
+        void panel.offsetWidth;
+        panel.classList.add("ars-anim");
+      }
+    }
+    if (tessPulseReady) {
+      board.classList.remove("is-pulse");
+      void board.offsetWidth;
+      board.classList.add("is-pulse");
+      clearTimeout(tessPulseTimer);
+      tessPulseTimer = setTimeout(() => board.classList.remove("is-pulse"), 520);
+    }
   };
 
   // Languages tab: icon + name + repo count only (no bars)
@@ -850,6 +866,7 @@ function buildArsenalBoard() {
   fwCol.append(fwGrid);
 
   board.append(tabs, tessCol, body, fwCol);
+  tessPulseReady = true;
   return board;
 }
 
@@ -880,6 +897,463 @@ function courseCardEl(course, cards) {
   if (course.description) link.append(make("p", "ov-card-p", course.description));
   link.append(make("span", `ov-go${soon ? " is-soon" : ""}`, soon ? "Coming soon" : "View course ↗"));
   return link;
+}
+
+/* ---------- Motion helpers (all respect prefers-reduced-motion) ---------- */
+let revealObserver = null;
+
+function setupReveal(root) {
+  if (reduced.matches || !("IntersectionObserver" in window)) return;
+  revealObserver?.disconnect();
+  const targets = [];
+  const add = (el, index = 0) => {
+    if (!el || el.closest(".pg-head") || el.closest(".ov-hero") || el.closest(".ov-searchwrap")) return;
+    el.classList.add("rv");
+    el.style.setProperty("--i", String(index % 6));
+    targets.push(el);
+  };
+  root.querySelectorAll(".ov-sec, .ov-teaser, .pg-h3, .pg-about-main > *, .pg-side, .pg-project, .pg-exp, .pg-contact, .pg .ars-board, .pg .ov-rcard").forEach((el) => add(el));
+  root.querySelectorAll(".ov-grid > *, .pg-contacts > *, .ov-research > *, .ars-fw-grid > *, .ars-tgroups > *").forEach((el, i) => add(el, i));
+  if (!targets.length) return;
+  revealObserver = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entry.target.classList.add("is-in");
+      revealObserver.unobserve(entry.target);
+    }
+  }, { rootMargin: "0px 0px -6% 0px", threshold: 0.01 });
+  for (const el of new Set(targets)) revealObserver.observe(el);
+}
+
+function typeKicker(el) {
+  if (!el || reduced.matches) return;
+  const full = el.textContent || "";
+  if (!full || full.length > 90) return;
+  el.setAttribute("aria-label", full);
+  el.textContent = "";
+  let i = 0;
+  const step = () => {
+    if (!el.isConnected) return;
+    i = Math.min(full.length, i + 2);
+    el.textContent = full.slice(0, i);
+    if (i < full.length) setTimeout(step, 14);
+  };
+  setTimeout(step, 120);
+}
+
+function setupScrollProgress() {
+  const bar = document.createElement("div");
+  bar.className = "scroll-progress";
+  bar.setAttribute("aria-hidden", "true");
+  document.body.prepend(bar);
+  const update = () => {
+    if (!document.body.classList.contains("is-normal")) return;
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    bar.style.transform = `scaleX(${max > 0 ? Math.max(0, Math.min(1, window.scrollY / max)) : 0})`;
+  };
+  window.addEventListener("scroll", update, { passive: true });
+  window.addEventListener("resize", update, { passive: true });
+  update();
+}
+
+/* ---------- Video modal (lazy YouTube embeds) + cards ---------- */
+let videoModal = null;
+
+function videoId(url) {
+  const m = String(url || "").match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+  return m ? m[1] : "";
+}
+
+function closeVideoModal() {
+  if (!videoModal) return;
+  const { overlay, onKey } = videoModal;
+  videoModal = null;
+  document.removeEventListener("keydown", onKey);
+  overlay.remove();
+}
+
+function openVideoModal(item) {
+  const id = videoId(item.url);
+  if (!id) {
+    window.open(item.url, "_blank", "noopener");
+    return;
+  }
+  closeVideoModal();
+  const overlay = make("div", "vm");
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.setAttribute("aria-label", item.title || "Video");
+  const panel = make("div", "vm-panel");
+  const bar = make("div", "vm-bar");
+  bar.append(make("span", "vm-title", item.title || "Video"));
+  const watch = make("a", "vm-link", "Open on YouTube ↗");
+  watch.href = item.url;
+  watch.target = "_blank";
+  watch.rel = "noopener";
+  const close = make("button", "vm-close", "esc");
+  close.type = "button";
+  close.setAttribute("aria-label", "Close video");
+  bar.append(watch, close);
+  const frameWrap = make("div", "vm-frame");
+  const iframe = document.createElement("iframe");
+  iframe.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`;
+  iframe.title = item.title || "YouTube video";
+  iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+  iframe.allowFullscreen = true;
+  frameWrap.append(iframe);
+  panel.append(bar, frameWrap);
+  overlay.append(panel);
+  const onKey = (event) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeVideoModal();
+    }
+  };
+  document.addEventListener("keydown", onKey);
+  overlay.addEventListener("click", (event) => {
+    if (event.target === overlay) closeVideoModal();
+  });
+  close.addEventListener("click", closeVideoModal);
+  videoModal = { overlay, onKey };
+  document.body.append(overlay);
+}
+
+function videoThumb(item) {
+  const id = videoId(item.url);
+  if (!id) return make("span", "ov-vthumb");
+  const thumb = make("span", "ov-vthumb");
+  const img = make("img");
+  img.src = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+  img.alt = "";
+  img.loading = "lazy";
+  img.decoding = "async";
+  img.referrerPolicy = "no-referrer";
+  img.addEventListener("error", () => img.remove());
+  thumb.append(img);
+  thumb.append(make("span", "ov-vplay", "▶"));
+  return thumb;
+}
+
+function videoCard(item, cards) {
+  const id = videoId(item.url);
+  const link = make("a", "ov-card ov-video");
+  link.href = item.url || "#";
+  link.target = "_blank";
+  link.rel = "noopener";
+  link.dataset.search = `${item.kind || ""} ${item.title} ${item.desc || ""} youtube video`;
+  if (cards) cards.push(link);
+  if (id) link.append(videoThumb(item));
+  link.append(make("span", "ov-date", item.kind || "video"));
+  link.append(make("h3", "ov-card-t", item.title));
+  if (item.desc) link.append(make("p", "ov-card-p", item.desc));
+  link.append(make("span", "ov-go", id ? "Watch video →" : "Watch on YouTube ↗"));
+  if (id) {
+    link.addEventListener("click", (event) => {
+      event.preventDefault();
+      openVideoModal(item);
+    });
+  }
+  return link;
+}
+
+/* ---------- Command palette (Ctrl/Cmd+K anywhere) ---------- */
+function gotoArsenalTab(name) {
+  const go = () => {
+    if (name === "__frameworks") {
+      document.querySelector(".pg .ars-col.is-skills")?.scrollIntoView({ behavior: reduced.matches ? "auto" : "smooth", block: "center" });
+      return;
+    }
+    const tab = [...document.querySelectorAll(".ars-tab")].find((btn) => btn.textContent.trim() === name);
+    if (tab) tab.click();
+    else document.querySelector(".pg .ars-col.is-skills")?.scrollIntoView({ behavior: reduced.matches ? "auto" : "smooth", block: "center" });
+  };
+  if (openEntry?.kind === "page-arsenal") {
+    go();
+    return;
+  }
+  location.hash = "#arsenal/";
+  setTimeout(go, 160);
+}
+
+function setupPalette() {
+  const overlay = make("div", "pal");
+  overlay.hidden = true;
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.setAttribute("aria-label", "Search AMNXSEC");
+  const panel = make("div", "pal-panel");
+  const head = make("div", "pal-head");
+  head.append(make("span", "pal-glyph", ">_"));
+  const input = make("input", "pal-input");
+  input.type = "search";
+  input.placeholder = "Search pages, posts, tools, frameworks…";
+  input.setAttribute("aria-label", "Search pages, posts, tools and frameworks");
+  input.autocomplete = "off";
+  input.spellcheck = false;
+  head.append(input, make("kbd", "pal-kbd", "esc"));
+  const list = make("div", "pal-results");
+  list.setAttribute("role", "listbox");
+  const foot = make("div", "pal-foot");
+  foot.innerHTML = "<span><kbd>↑↓</kbd> move</span><span><kbd>↵</kbd> open</span><span><kbd>esc</kbd> close</span>";
+  panel.append(head, list, foot);
+  overlay.append(panel);
+  document.body.append(overlay);
+
+  let items = null;
+  let results = [];
+  let active = 0;
+
+  function buildIndex() {
+    if (items) return;
+    items = [];
+    const add = (group, title, sub, action, search = "") => items.push({ group, title, sub: sub || "", action, search: `${group} ${title} ${sub || ""} ${search}`.toLowerCase() });
+    for (const [label, desc, href] of [
+      ["Home", "Overview and highlights", "#overview"],
+      ["About", "Story, focus, roles, research areas", "#about/"],
+      ["Work & Projects", "Experience and case studies", "#work/"],
+      ["Blog", "Write-ups and research notes", "#blog/"],
+      ["Content", "Videos and shorts", "#content/"],
+      ["Courses", "Courses and guides", "#courses/"],
+      ["Arsenal", "Languages, tools and frameworks", "#arsenal/"],
+      ["Contact", "Profiles, code and socials", "#contact/"],
+      ["Terminal mode", "Classic zsh editor experience", "#about"],
+    ]) {
+      if (href === "#content/" && !(content.content?.items || []).length) continue;
+      if (href === "#courses/" && !(content.courses || []).length) continue;
+      if (href === "#arsenal/" && !stack) continue;
+      add("Page", label, desc, () => { location.hash = href; });
+    }
+    for (const post of blog.list()) add("Post", post.title, post.excerpt || (post.tags || []).join(" · "), () => openPostReader(post), (post.tags || []).join(" "));
+    for (const entry of projectEntries) add("Project", entry.data.name, entry.data.tag || entry.data.description || "", () => { location.hash = "#work/"; }, (entry.data.stack || []).join(" "));
+    for (const item of content.content?.items || []) {
+      const id = videoId(item.url);
+      if (!id) continue;
+      add("Video", item.title, item.desc || item.kind || "", () => openVideoModal(item), item.kind || "");
+    }
+    for (const course of content.courses || []) add("Course", course.title, [course.platform, course.price, course.level].filter(Boolean).join(" · "), () => { location.hash = "#courses/"; }, course.description || "");
+    for (const group of arsenalToolGroups()) for (const tool of group.tools) add("Tool", tool.name, group.name, () => gotoArsenalTab(group.name));
+    for (const fw of arsenalFrameworks()) add("Framework", fw.title, fw.desc || "", () => gotoArsenalTab("__frameworks"), (fw.items || []).join(" "));
+    for (const area of content.research || []) add("Research", area.title, area.desc || "", () => { location.hash = "#about/"; });
+    for (const role of about.roles || []) add("Role", role, "Profile", () => { location.hash = "#about/"; });
+  }
+
+  const paint = () => {
+    const rows = list.querySelectorAll(".pal-row");
+    rows.forEach((row, i) => {
+      const on = i === active;
+      row.classList.toggle("is-on", on);
+      row.setAttribute("aria-selected", String(on));
+      if (on) row.scrollIntoView({ block: "nearest" });
+    });
+  };
+
+  function render() {
+    const q = input.value.trim().toLowerCase();
+    const words = q.split(/\s+/).filter(Boolean);
+    let pool = items.filter((it) => words.every((w) => it.search.includes(w)));
+    if (!q) pool = pool.filter((it) => it.group === "Page" || it.group === "Post").slice(0, 12);
+    results = pool.slice(0, 24);
+    active = Math.min(active, Math.max(0, results.length - 1));
+    list.replaceChildren();
+    if (!results.length) {
+      list.append(make("p", "pal-empty", "No matches — try “idor”, “owasp”, “nmap”, “blog” or “ruby”."));
+      return;
+    }
+    results.forEach((it, i) => {
+      const row = make("button", "pal-row" + (i === active ? " is-on" : ""));
+      row.type = "button";
+      row.setAttribute("role", "option");
+      row.setAttribute("aria-selected", String(i === active));
+      row.append(make("span", "pal-tag", it.group), make("span", "pal-title", it.title), make("span", "pal-sub", it.sub));
+      row.addEventListener("pointermove", () => {
+        if (active !== i) {
+          active = i;
+          paint();
+        }
+      });
+      row.addEventListener("click", () => run(i));
+      list.append(row);
+    });
+  }
+
+  function run(index) {
+    const it = results[index];
+    if (!it) return;
+    close();
+    it.action();
+  }
+
+  function open() {
+    buildIndex();
+    overlay.hidden = false;
+    document.documentElement.classList.add("pal-open");
+    input.value = "";
+    active = 0;
+    render();
+    setTimeout(() => input.focus(), 20);
+  }
+
+  function close() {
+    overlay.hidden = true;
+    document.documentElement.classList.remove("pal-open");
+  }
+
+  overlay.addEventListener("click", (event) => {
+    if (event.target === overlay) close();
+  });
+  input.addEventListener("input", () => {
+    active = 0;
+    render();
+  });
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      active = Math.min(results.length - 1, active + 1);
+      paint();
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      active = Math.max(0, active - 1);
+      paint();
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      run(active);
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      close();
+    }
+  });
+  window.addEventListener("keydown", (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+      event.preventDefault();
+      if (overlay.hidden) open();
+      else close();
+    } else if (event.key === "Escape" && !overlay.hidden) {
+      close();
+    }
+  });
+}
+
+/* ---------- Meta / reader route / site footer ---------- */
+let readerReturnHash = "#overview";
+let suppressReaderHash = false;
+
+function metaFor(entry) {
+  const baseTitle = `${about.name} — AMNXSEC · Application Security Research`;
+  const baseDesc = `${about.name} (AMNXSEC) — ${about.bio[1] || "Application Security Research"}. ${about.bio[0] || ""}`.trim();
+  if (!entry) return [baseTitle, baseDesc];
+  const map = {
+    overview: [baseTitle, baseDesc],
+    "page-about": [`About — ${about.name} · AMNXSEC`, about.bio[0] || baseDesc],
+    "page-work": [`Work & Projects — ${about.name} · AMNXSEC`, `Projects and experience — ${content.projects.map((p) => p.name).join(" · ")}`],
+    "page-blog": [`Blog — ${about.name} · AMNXSEC`, `Security write-ups — ${blog.list().map((p) => p.title).join(" · ")}`],
+    "page-content": [`Content — ${about.name} · AMNXSEC`, "Videos and shorts on web and API security, recon and tooling."],
+    "page-courses": [`Courses — ${about.name} · AMNXSEC`, "Courses on application security, recon and security automation."],
+    "page-arsenal": [`Arsenal — ${about.name} · AMNXSEC`, `Languages, tools and frameworks — ${arsenalFrameworks().map((f) => f.title).join(" · ")}`],
+    "page-contact": [`Contact — ${about.name} · AMNXSEC`, "Get in touch with AMAN (AMNXSEC) — profiles, code and socials."],
+    about: [`whoami — ${about.name} · AMNXSEC`, about.bio[0] || baseDesc],
+    work: [`work/ — ${about.name} · AMNXSEC`, "Work and projects in the terminal."],
+    blog: [`blog/ — ${about.name} · AMNXSEC`, "Writing in the terminal."],
+    content: [`content/ — ${about.name} · AMNXSEC`, "Videos in the terminal."],
+    courses: [`courses/ — ${about.name} · AMNXSEC`, "Courses in the terminal."],
+    stack: [`arsenal/ — ${about.name} · AMNXSEC`, "Toolkit in the terminal."],
+    themes: [`themes/ — ${about.name} · AMNXSEC`, "Color themes in the terminal."],
+    talks: [`talks/ — ${about.name} · AMNXSEC`, "Talks in the terminal."],
+    project: [`${entry.data?.name || entry.label} — ${about.name} · AMNXSEC`, entry.data?.description || baseDesc],
+    post: [`${entry.data?.title || "Post"} — ${about.name} · AMNXSEC`, entry.data?.excerpt || baseDesc],
+  };
+  return map[entry.kind] || [baseTitle, baseDesc];
+}
+
+function setMetaContent(selector, value) {
+  const el = document.querySelector(selector);
+  if (el) el.setAttribute("content", value);
+}
+
+function applyMeta(entry) {
+  const [title, desc] = metaFor(entry);
+  document.title = title;
+  setMetaContent('meta[name="description"]', desc);
+  setMetaContent('meta[property="og:title"]', title);
+  setMetaContent('meta[name="twitter:title"]', title);
+  setMetaContent('meta[property="og:description"]', desc);
+  setMetaContent('meta[name="twitter:description"]', desc);
+  const canonical = document.querySelector('link[rel="canonical"]');
+  if (canonical) {
+    const url = entry?.page || entry?.kind === "overview" ? `https://amnxsec.github.io/amnx/site/#${entry.page || "overview"}` : "https://amnxsec.github.io/amnx/site/";
+    canonical.setAttribute("href", url);
+  }
+}
+
+// Open a post in the reader overlay with a shareable URL: #read/<slug>
+function openPostReader(post) {
+  if (!post) return;
+  const here = location.hash || "#overview";
+  if (!here.startsWith("#read/")) readerReturnHash = here;
+  history.replaceState(null, "", `#read/${post.slug}`);
+  document.title = `${post.title} — ${about.name} · AMNXSEC`;
+  const desc = post.excerpt || post.title;
+  setMetaContent('meta[name="description"]', desc);
+  setMetaContent('meta[property="og:title"]', document.title);
+  setMetaContent('meta[name="twitter:title"]', document.title);
+  setMetaContent('meta[property="og:description"]', desc);
+  setMetaContent('meta[name="twitter:description"]', desc);
+  blog.openReader(post, {
+    onClose: () => {
+      if (suppressReaderHash) {
+        suppressReaderHash = false;
+        return;
+      }
+      const back = readerReturnHash || "#overview";
+      if (location.hash.startsWith("#read/")) history.replaceState(null, "", back);
+      applyMeta(openEntry || entries[0]);
+    },
+  });
+}
+
+function siteFooter() {
+  const foot = make("footer", "site-foot");
+  const top = make("div", "site-foot-top");
+  const brandLink = make("a", "site-foot-brand", ">_ amnxsec");
+  brandLink.href = "#overview";
+  const tag = make("span", "site-foot-tag", about.bio[1] || "Application Security Research. Built Through Curiosity.");
+  top.append(brandLink, tag);
+
+  const links = make("nav", "site-foot-links");
+  links.setAttribute("aria-label", "Site pages");
+  const pages = [["home", "#overview"], ["about", "#about/"], ["work", "#work/"], ["blog", "#blog/"]];
+  if ((content.content?.items || []).length) pages.push(["content", "#content/"]);
+  if ((content.courses || []).length) pages.push(["courses", "#courses/"]);
+  if (stack) pages.push(["arsenal", "#arsenal/"]);
+  pages.push(["contact", "#contact/"]);
+  for (const [label, href] of pages) {
+    const a = make("a", "", label);
+    a.href = href;
+    links.append(a);
+  }
+
+  const ext = make("nav", "site-foot-ext");
+  ext.setAttribute("aria-label", "Elsewhere");
+  for (const [label, url] of socialLinks()) {
+    const a = make("a", "", label);
+    a.href = url;
+    a.target = "_blank";
+    a.rel = "noopener me";
+    ext.append(a);
+  }
+  const rss = make("a", "site-foot-rss", "RSS");
+  rss.href = "../rss.xml";
+  rss.target = "_blank";
+  rss.rel = "noopener";
+  ext.append(rss);
+  top.append(links, ext);
+
+  const bottom = make("div", "site-foot-bottom");
+  bottom.append(make("span", "", `© ${new Date().getFullYear()} ${about.name} · AMNXSEC · Application Security Research`));
+  const up = make("a", "site-foot-top-link", "back to top ↑");
+  up.href = "#overview";
+  bottom.append(up);
+  foot.append(top, bottom);
+  return foot;
 }
 
 /* ---------- Home: hero + compact teasers for every section ---------- */
@@ -996,12 +1470,12 @@ function buildOverview(host) {
   const postGrid = make("div", "ov-grid");
   for (const post of posts.slice(0, 2)) {
     const link = make("a", "ov-card");
-    link.href = "#blog/";
+    link.href = `#read/${post.slug}`;
     link.dataset.search = `${post.title} ${post.tags.join(" ")} blog`;
     cards.push(link);
     link.addEventListener("click", (event) => {
       event.preventDefault();
-      blog.openReader(post);
+      openPostReader(post);
     });
     link.append(make("span", "ov-date", `${blog.formatDate(post.date)} · ${readMinutes(post.body)} min read`));
     link.append(make("h3", "ov-card-t", post.title));
@@ -1026,16 +1500,7 @@ function buildOverview(host) {
     const channel = content.content?.channel || "";
     const contentSec = ovSection("ov-content", "Content", channel ? `Videos and shorts — ${channel.replace(/^https:\/\//, "")}` : "Videos and shorts.");
     const contentGrid = make("div", "ov-grid");
-    for (const item of contentItems.slice(0, 2)) {
-      const link = card(item.url || "#", `${item.kind || ""} ${item.title} ${item.desc || ""} youtube video`);
-      link.target = "_blank";
-      link.rel = "noopener";
-      link.append(make("span", "ov-date", item.kind || "video"));
-      link.append(make("h3", "ov-card-t", item.title));
-      if (item.desc) link.append(make("p", "ov-card-p", item.desc));
-      link.append(make("span", "ov-go", "Watch on YouTube ↗"));
-      contentGrid.append(link);
-    }
+    for (const item of contentItems.slice(0, 2)) contentGrid.append(videoCard(item, cards));
     contentSec.append(contentGrid);
     const contentMore = make("a", "ov-more", `View all videos (${contentItems.length}) →`);
     contentMore.href = "#content/";
@@ -1101,7 +1566,7 @@ function buildOverview(host) {
   termSec.append(crtBtn);
   rootEl.append(termSec);
 
-  rootEl.append(make("p", "ov-foot", `// ${about.bio[1] || "Application Security Research."} — press ⌨ terminal mode (top) anytime for the classic editor`));
+  rootEl.append(siteFooter());
 
   const applyFilter = () => {
     const needle = input.value.trim().toLowerCase();
@@ -1121,8 +1586,10 @@ function buildOverview(host) {
   const postNoHit = noHit;
   input.addEventListener("input", applyFilter);
 
+  setupReveal(rootEl);
   ovSpotlight(rootEl);
   host.append(rootEl);
+  typeKicker(heroMain.querySelector(".ov-kicker"));
 
   // Hide navbar links whose page data doesn't exist
   const hideNav = (href, hideIt) => {
@@ -1246,11 +1713,11 @@ function renderPage(entry, host) {
     const postCards = [];
     for (const post of posts) {
       const link = make("a", "ov-card pg-post");
-      link.href = "#blog/";
+      link.href = `#read/${post.slug}`;
       link.dataset.tags = (post.tags || []).join(" ");
       link.addEventListener("click", (event) => {
         event.preventDefault();
-        blog.openReader(post);
+        openPostReader(post);
       });
       link.append(make("span", "ov-date", `${blog.formatDate(post.date)} · ${readMinutes(post.body)} min read`));
       link.append(make("h3", "ov-card-t", post.title));
@@ -1282,17 +1749,7 @@ function renderPage(entry, host) {
     const channel = content.content?.channel || "";
     pgHeader(root, { kicker: "// youtube", title: "Content", sub: channel ? `Videos and shorts — ${channel.replace(/^https:\/\//, "")}` : "Videos and shorts." });
     const grid = make("div", "ov-grid");
-    for (const item of items) {
-      const link = make("a", "ov-card");
-      link.href = item.url || "#";
-      link.target = "_blank";
-      link.rel = "noopener";
-      link.append(make("span", "ov-date", item.kind || "video"));
-      link.append(make("h3", "ov-card-t", item.title));
-      if (item.desc) link.append(make("p", "ov-card-p", item.desc));
-      link.append(make("span", "ov-go", "Watch on YouTube ↗"));
-      grid.append(link);
-    }
+    for (const item of items) grid.append(videoCard(item, null));
     if (items.length) root.append(grid);
     else root.append(make("p", "ov-nohit", "No videos yet."));
     if (channel) {
@@ -1331,6 +1788,8 @@ function renderPage(entry, host) {
     root.append(make("p", "ov-note", "Open to research collaboration and responsible disclosure — reach out on any of the profiles above."));
   }
 
+  root.append(siteFooter());
+  setupReveal(root);
   ovSpotlight(root);
   host.append(root);
 }
@@ -1404,6 +1863,7 @@ function open(entry, force = false) {
   openEntry = entry;
   if (entry.parent) lastChild = entry.id;
   history.replaceState(null, "", `#${entry.id}`);
+  applyMeta(entry);
   buffer.scrollTop = 0;
   buffer.dataset.kind = entry.kind;
   watch?.setText(textOf(entry));
@@ -1763,28 +2223,28 @@ document.addEventListener("keydown", (event) => {
 
 window.addEventListener("hashchange", () => {
   const id = decodeURIComponent(location.hash.slice(1));
+  if (id.startsWith("read/")) {
+    const post = blog.get(id.slice(5));
+    if (post) {
+      if (blog.isReading()) {
+        suppressReaderHash = true;
+        blog.closeReader();
+        suppressReaderHash = false;
+      }
+      readerReturnHash = entries.some((item) => `#${item.id}` === (readerReturnHash || "")) ? readerReturnHash : "#overview";
+      openPostReader(post);
+    }
+    return;
+  }
+  if (blog.isReading()) {
+    suppressReaderHash = true;
+    blog.closeReader();
+  }
   const entry = entries.find((item) => item.id === id) || blog.entryFor(id);
   if (entry && entry !== openEntry) goTo(entry);
 });
 
-// Ctrl/Cmd+K: jump to the overview and focus its search box.
-window.addEventListener("keydown", (event) => {
-  if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "k") return;
-  event.preventDefault();
-  const overview = entries.find((entry) => entry.kind === "overview");
-  if (overview && openEntry !== overview) goTo(overview);
-  let tries = 0;
-  const tryFocus = () => {
-    const input = buffer.querySelector(".ov-search");
-    if (input) {
-      input.focus();
-      input.select();
-    } else if (++tries < 20) {
-      setTimeout(tryFocus, 120);
-    }
-  };
-  tryFocus();
-});
+
 
 narrow.addEventListener("change", () => {
   closeDrawer();
@@ -1819,8 +2279,11 @@ try {
 } catch {}
 applyTheme(saved && palettes.has(saved) ? saved : DEFAULT_THEME);
 setupOverviewNav();
+setupScrollProgress();
+setupPalette();
 
 const hashId = decodeURIComponent(location.hash.slice(1));
+const isReadHash = hashId.startsWith("read/");
 if (hashId.startsWith("blog/")) await blog.refresh().catch(() => {});
 const initialEntry = entries.find((entry) => entry.id === hashId) || blog.entryFor(hashId) || entries[0];
 const initialItem = entryOf(initialEntry);
@@ -1863,4 +2326,8 @@ if (!openEntry) {
   open(item.entry);
 }
 if (openEntry !== initialEntry) open(initialEntry);
+if (isReadHash) {
+  const bootPost = blog.get(hashId.slice(5));
+  if (bootPost) openPostReader(bootPost);
+}
 blog.refresh().catch(() => {});
