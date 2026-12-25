@@ -129,6 +129,7 @@ function applyTheme(name, remember = false) {
   document.documentElement.style.colorScheme = theme.light ? "light" : "dark";
   currentTheme = key(name);
   document.querySelectorAll(".ovdot").forEach((dot) => dot.setAttribute("aria-pressed", String(dot.dataset.theme === currentTheme)));
+  syncThemeBar();
   overviewArtifacts?.recolor?.();
   hero?.recolor?.();
   watch?.recolor();
@@ -934,16 +935,22 @@ function typeKicker(el) {
   setTimeout(step, 120);
 }
 
+let refreshScrollUI = () => {};
+
 function setupScrollProgress() {
   const bar = document.createElement("div");
   bar.className = "scroll-progress";
   bar.setAttribute("aria-hidden", "true");
   document.body.prepend(bar);
+  const header = document.querySelector(".frame-top");
   const update = () => {
-    if (!document.body.classList.contains("is-normal")) return;
+    const normal = document.body.classList.contains("is-normal");
+    if (header) header.classList.toggle("is-scrolled", normal && window.scrollY > 8);
+    if (!normal) return;
     const max = document.documentElement.scrollHeight - window.innerHeight;
     bar.style.transform = `scaleX(${max > 0 ? Math.max(0, Math.min(1, window.scrollY / max)) : 0})`;
   };
+  refreshScrollUI = update;
   window.addEventListener("scroll", update, { passive: true });
   window.addEventListener("resize", update, { passive: true });
   update();
@@ -1954,6 +1961,7 @@ async function open(entry, force = false) {
     };
     paintFade();
     buffer.scrollTop = 0;
+    refreshScrollUI();
   } else if (entry.kind === "about") {
     winbar.textContent = `zsh — ~ · ${about.name}`;
     tabFile.textContent = "/";
@@ -2009,6 +2017,12 @@ async function open(entry, force = false) {
     cleanup = () => terminal?.destroy();
     typeCmd(":e themes/");
   }
+  if (isNormal) {
+    window.scrollTo(0, 0);
+    refreshScrollUI();
+    syncThemeBar();
+    requestAnimationFrame(syncThemeBar);
+  }
 }
 
 function openDrawer() {
@@ -2061,6 +2075,16 @@ ovBack?.addEventListener("click", () => {
   if (overview) goTo(overview);
 });
 
+function syncThemeBar() {
+  const bar = document.querySelector(".ovtheme-bar");
+  const knob = bar?.querySelector(".ovtheme-knob");
+  const active = bar?.querySelector('.ovdot[aria-pressed="true"]');
+  if (!bar || !knob || !active || !active.offsetWidth) return;
+  const x = active.offsetLeft - 6;
+  knob.style.width = `${active.offsetWidth + 12}px`;
+  knob.style.transform = `translate(${x}px, -50%)`;
+}
+
 // Normal-mode navbar: section links scroll, dots recolor, button opens the terminal.
 function setupOverviewNav() {
   const nav = document.querySelector(".ovnav");
@@ -2078,6 +2102,8 @@ function setupOverviewNav() {
       dot.addEventListener("click", () => applyTheme(palette.name, true));
       dotsHost.append(dot);
     }
+    syncThemeBar();
+    window.addEventListener("resize", syncThemeBar, { passive: true });
   }
   nav.querySelector(".ovnav-term")?.addEventListener("click", () => {
     const aboutEntry = entries.find((entry) => entry.kind === "about");
