@@ -4,12 +4,9 @@ backend:
   name: github
   repo: AMNXSEC/amnx
   branch: main
-  # TODO(one-time setup): replace the placeholder below with your deployed
-  # sveltia-cms-auth Cloudflare Worker URL (no trailing path), exactly as in
-  # https://github.com/sveltia/sveltia-cms-auth — see README.md
-  # "Blog admin (Sveltia CMS)" for the step-by-step. Until then, sign-in
-  # from this panel will fail (by design — no worker, no login).
-  base_url: https://sveltia-cms-auth.YOUR-SUBDOMAIN.workers.dev
+  # sveltia-cms-auth Worker (Cloudflare, free plan) handling GitHub OAuth
+  # for this panel. See README.md "Blog admin (Sveltia CMS)" for setup.
+  base_url: https://sveltia-cms-auth.cyber-rocky777.workers.dev
 
 site_url: https://amnxsec.github.io/amnx/
 display_url: https://amnxsec.github.io/amnx/
