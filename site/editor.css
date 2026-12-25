@@ -2570,18 +2570,40 @@ html.rm-open body {
   padding: 6px 2px 26px;
 }
 .ov-hero {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(280px, 0.85fr);
   gap: 34px;
-  align-items: start;
+  align-items: center;
+  min-height: 420px;
 }
 .ov-hero-main {
+  position: relative;
+  z-index: 1;
   min-width: 0;
+}
+/* 3D artifacts (canvas): globe behind the hero, skull avatar, tesseract, CRT */
+.ov-art {
+  display: block;
+}
+.ov-globe {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 @media (max-width: 900px) {
   .ov-hero {
     grid-template-columns: 1fr;
     gap: 24px;
+    min-height: 0;
+  }
+  .ov-globe {
+    inset: -20px -8% auto auto;
+    width: 300px;
+    height: 300px;
   }
 }
 .ov-pcard {
@@ -2644,37 +2666,54 @@ html.rm-open body {
   font-size: 14px;
   line-height: 1.6;
 }
-.ov-pcard-handles {
+/* Glyph Skull (CSS box; the canvas inside is drawn by artifacts.js) */
+.ov-skull {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 auto;
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--accent) 8%, color-mix(in srgb, var(--bg) 60%, transparent));
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  box-shadow:
+    0 0 22px color-mix(in srgb, var(--accent) 14%, transparent),
+    inset 0 0 12px color-mix(in srgb, var(--accent) 10%, transparent);
+}
+/* Social icon buttons: click → opens the profile */
+.ov-pcard-icons {
   position: relative;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 8px;
-}
-.ov-pcard-handle {
   display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ov-sicon {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  text-decoration: none;
-  color: var(--ink);
-  font-size: 13px;
-  border: 1px solid color-mix(in srgb, var(--ink) 15%, transparent);
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
   background: color-mix(in srgb, var(--ink) 4%, transparent);
-  border-radius: 10px;
-  padding: 9px 12px;
-  transition: border-color 0.2s, color 0.2s;
+  color: var(--ink);
+  text-decoration: none;
+  transition:
+    border-color 0.2s,
+    color 0.2s,
+    transform 0.2s,
+    box-shadow 0.2s;
 }
-.ov-pcard-handle:hover {
+.ov-sicon svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+.ov-sicon:hover,
+.ov-sicon:focus-visible {
+  color: var(--accent);
   border-color: var(--accent);
-  color: var(--accent);
-}
-.ov-pcard-id {
-  color: var(--dim);
-}
-.ov-pcard-handle:hover .ov-pcard-id {
-  color: var(--accent);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--accent) 18%, transparent);
+  outline: none;
 }
 .ov-kicker {
   color: var(--accent);
@@ -2776,14 +2815,31 @@ html.rm-open body {
   gap: 14px;
 }
 .ov-card {
+  position: relative;
   display: block;
+  overflow: hidden;
   text-decoration: none;
   color: var(--ink);
   border: 1px solid var(--line);
   border-radius: 14px;
   padding: 18px;
   background: color-mix(in srgb, var(--ink) 4%, transparent);
-  transition: border-color 0.2s, transform 0.2s;
+  transition:
+    border-color 0.2s,
+    transform 0.2s;
+}
+/* pointer-tracking spotlight (--mx/--my set in editor.js) */
+.ov-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--accent) 11%, transparent), transparent 62%);
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.ov-card:hover::after {
+  opacity: 1;
 }
 .ov-card:hover {
   border-color: var(--accent);
@@ -2871,10 +2927,207 @@ html.rm-open body {
 .ov-dot[aria-pressed="true"] {
   border-color: var(--ink);
 }
-.ov-arsenal {
+/* ---- Arsenal: clean 3-part board (languages / tools / skills) ---- */
+#ov-arsenal {
+  position: relative;
+}
+.ov-tess {
+  width: 140px;
+  height: 140px;
+  align-self: center;
+  justify-self: center;
+  pointer-events: none;
+}
+@media (max-width: 980px) {
+  .ov-tess {
+    display: none;
+  }
+}
+.ars-board {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr) 140px;
+  gap: 24px 30px;
+  padding: 22px 24px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--ink) 3%, transparent), color-mix(in srgb, var(--accent) 2.5%, transparent));
+}
+@media (max-width: 980px) {
+  .ars-board {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  }
+}
+.ars-col {
+  min-width: 0;
+}
+.ars-col.is-skills {
+  grid-column: 1 / -1;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.ars-h {
+  margin: 0 0 12px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.ars-h::before {
+  content: "// ";
+  color: var(--accent);
+}
+.ars-langs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 11px;
+}
+.ars-lang-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 13px;
+}
+.ars-lang-name {
+  color: var(--ink);
+  font-weight: 700;
+}
+.ars-lang-repos {
+  color: var(--dim);
+  font-size: 11px;
+}
+.ars-bar {
+  display: block;
+  height: 3px;
+  margin-top: 6px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+  overflow: hidden;
+}
+.ars-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 50%, transparent), var(--accent));
+}
+.ars-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.ars-tool {
+  font-size: 12px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--ink) 13%, transparent);
+  color: var(--dim);
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
+  transition:
+    border-color 0.2s,
+    color 0.2s,
+    background 0.2s;
+}
+.ars-tool:hover {
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+.ars-skills {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px 28px;
+}
+@media (min-width: 760px) {
+  .ars-skills {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.ars-skill {
   display: flex;
   gap: 8px;
-  flex-wrap: wrap;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ink);
+  opacity: 0.9;
+}
+.ars-tick {
+  flex: 0 0 auto;
+  color: var(--accent);
+}
+@media (max-width: 760px) {
+  .ars-board {
+    grid-template-columns: 1fr;
+    padding: 18px;
+  }
+}
+/* ---- Terminal CTA + 3D CRT artifact ---- */
+.ov-crtsec {
+  margin-top: 42px;
+}
+.ov-crt {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  width: 100%;
+  margin: 0;
+  text-align: left;
+  font: inherit;
+  color: var(--ink);
+  background: linear-gradient(120deg, color-mix(in srgb, var(--ink) 4%, transparent), color-mix(in srgb, var(--accent) 4%, transparent));
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px 22px;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+.ov-crt:hover,
+.ov-crt:focus-visible {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+  box-shadow: 0 14px 36px color-mix(in srgb, var(--accent) 12%, transparent);
+  outline: none;
+}
+.ov-crt-canvas {
+  width: 190px;
+  height: 118px;
+  flex: 0 0 auto;
+  border-radius: 10px;
+}
+.ov-crt-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ov-crt-copy b {
+  font-size: 16px;
+  color: var(--accent);
+}
+.ov-crt-copy span {
+  font-size: 13px;
+  color: var(--dim);
+}
+@media (max-width: 560px) {
+  .ov-crt {
+    flex-direction: column;
+    text-align: center;
+  }
+  .ov-crt-canvas {
+    width: 100%;
+    max-width: 220px;
+    height: 130px;
+  }
+  .ov-crt-copy {
+    align-items: center;
+  }
 }
 .ov-nohit {
   color: var(--dim);

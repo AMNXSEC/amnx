@@ -8,6 +8,7 @@ import { createTips } from "./tip.js";
 import { createLightbox, zoomButton } from "./lightbox.js";
 import { createBlog } from "./blog.js";
 import { readMinutes } from "./markdown.js";
+import { createArtifacts } from "./artifacts.js";
 
 const $ = (selector) => document.querySelector(selector);
 const make = (tag, className, text) => {
@@ -94,6 +95,7 @@ let watch = null;
 let wheel = null;
 let hero = null;
 let typingBar = false;
+let overviewArtifacts = null;
 let typingTerm = false;
 
 function applyTheme(name, remember = false) {
@@ -123,6 +125,7 @@ function applyTheme(name, remember = false) {
   document.documentElement.style.colorScheme = theme.light ? "light" : "dark";
   currentTheme = key(name);
   document.querySelectorAll(".ovdot").forEach((dot) => dot.setAttribute("aria-pressed", String(dot.dataset.theme === currentTheme)));
+  overviewArtifacts?.recolor?.();
   hero?.recolor?.();
   watch?.recolor();
   wheel?.recolor();
@@ -162,31 +165,7 @@ const items = entries.filter((entry) => !entry.parent && entry.section !== "work
 );
 
 const bar = createBar(barHost);
-let seenAt = 0;
-function loadSeen() {
-  if (document.hidden || Date.now() - seenAt < 600e3) return;
-  seenAt = Date.now();
-  load("/api/seen")
-    .then((data) => bar.setSeen(data))
-    .catch(() => {});
-}
-function markSeen() {
-  let timer = 0;
-  const arm = () => {
-    clearTimeout(timer);
-    if (document.hidden) return;
-    timer = setTimeout(() => {
-      if (document.hidden) return;
-      document.removeEventListener("visibilitychange", arm);
-      navigator.sendBeacon?.("/api/seen");
-    }, 1000);
-  };
-  document.addEventListener("visibilitychange", arm);
-  arm();
-}
-document.addEventListener("visibilitychange", loadSeen);
-loadSeen();
-markSeen();
+// Visitor counter is local-only (static host: there is no /api/seen backend).
 const KEYS = { wide: "↑↓ project · ←→ shot · ↩ enter · : cmd", touch: "swipe the wheel · tap to open", closed: "tap ~/hunt ↓ to browse" };
 const paintKeys = () => bar.setKeys(narrow.matches ? (editor.classList.contains("is-tree-open") ? KEYS.touch : KEYS.closed) : matchMedia("(pointer: fine)").matches ? KEYS.wide : KEYS.touch);
 paintKeys();
@@ -633,8 +612,13 @@ function buildOverview(host) {
     if (target) goTo(target);
   };
 
-  // Hero — intro on the left, glossy profile card (intro + social handles) on the right
+  // Hero — minimal intro (headline + one line + 2 CTAs) on the left,
+  // glowing glossy profile card with social ICONS on the right.
+  // The Recon Globe 3D artifact is drawn behind the hero (see artifacts.js).
   const heroEl = make("div", "ov-hero");
+  const globe = make("canvas", "ov-art ov-globe");
+  globe.setAttribute("aria-hidden", "true");
+  heroEl.append(globe);
   const heroMain = make("div", "ov-hero-main");
   const work0 = (content.work || [])[0];
   heroMain.append(make("p", "ov-kicker", work0 ? `// ${work0.title} · ${work0.org}` : `// ${about.name}`));
@@ -647,83 +631,49 @@ function buildOverview(host) {
   const workBtn = make("button", "ov-btn", "See the work");
   workBtn.type = "button";
   workBtn.addEventListener("click", () => scrollTo("ov-work"));
-  const termBtn = make("button", "ov-btn", "⌨ terminal mode");
-  termBtn.type = "button";
-  termBtn.addEventListener("click", () => goEntry("about"));
-  ctas.append(blogBtn, workBtn, termBtn);
+  ctas.append(blogBtn, workBtn);
   heroMain.append(ctas);
-
-  const stats = make("div", "ov-stats");
-  for (const [value, label] of [
-    [String(content.projects.length), "Projects"],
-    [String(blog.list().length), "Blog posts"],
-    [String(themes.length), "Color themes"],
-    [snapshot.hacker?.handle ? `@${snapshot.hacker.handle}` : about.name, "HackerOne · Bugcrowd"],
-  ]) {
-    const stat = make("span", "ov-stat");
-    stat.append(make("b", "", value), make("span", "", label));
-    stats.append(stat);
-  }
-  heroMain.append(stats);
   heroEl.append(heroMain);
 
-  // Glossy profile card: only the intro + social handles
+  // Glossy profile card: skull artifact avatar + intro + social icon links.
   const profileCard = make("aside", "ov-pcard");
   profileCard.setAttribute("aria-label", "Profile");
   const cardHead = make("div", "ov-pcard-head");
-  cardHead.append(make("span", "ov-pcard-glyph", ">_"));
+  const skull = make("canvas", "ov-art ov-skull");
+  skull.setAttribute("aria-hidden", "true");
+  cardHead.append(skull);
   const cardName = make("div");
   cardName.append(make("h2", "ov-pcard-name", about.name));
   if (work0) cardName.append(make("p", "ov-pcard-role", `${work0.title} · ${work0.org}`));
   cardHead.append(cardName);
   profileCard.append(cardHead);
   profileCard.append(make("p", "ov-pcard-bio", about.bio[0] || ""));
-  const handleOf = (label, url) => {
-    const seg = String(url).split("/").filter(Boolean).pop() || label;
-    return seg.startsWith("@") ? seg : `@${seg}`;
-  };
   const socials = [...about.links.map((link) => [link.name, link.url]), ...(content.content?.channel ? [["YouTube", content.content.channel]] : [])];
   if (socials.length) {
-    const handles = make("ul", "ov-pcard-handles");
+    // Inline brand-ish icons (24x24, currentColor). Clicking opens the profile.
+    const iconFor = (label) => {
+      const l = String(label).toLowerCase();
+      if (/twitter|^x$|x\.com/.test(l)) return '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.4l-5.8-7.58-6.64 7.58H.47l8.6-9.83L0 1.15h7.59l5.24 6.93 6.07-6.93Zm-1.3 19.5h2.04L6.49 3.24H4.3l13.3 17.41Z"/></svg>';
+      if (/github/.test(l)) return '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.82-.26.82-.57v-2c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.08-.74.09-.73.09-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.83 2.8 1.3 3.49 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.62-5.48 5.92.42.36.81 1.1.81 2.22v3.29c0 .32.21.7.82.57A12 12 0 0 0 12 .3Z"/></svg>';
+      if (/you\s*tube|yt/.test(l)) return '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.2 3.6-6.2 3.6Z"/></svg>';
+      const mono = /hacker\s*one/.test(l) ? "H1" : /bugcrowd/.test(l) ? "BC" : String(label).slice(0, 2).toUpperCase();
+      return `<svg viewBox="0 0 24 24"><rect x="1.6" y="1.6" width="20.8" height="20.8" rx="6" fill="none" stroke="currentColor" stroke-width="1.6"/><text x="12" y="15.6" text-anchor="middle" font-size="${mono.length > 1 ? 9 : 11}" font-weight="700" font-family="'Plex Mono',ui-monospace,monospace" fill="currentColor">${mono}</text></svg>`;
+    };
+    const icons = make("div", "ov-pcard-icons");
     for (const [label, url] of socials) {
-      const item = make("li");
-      const anchor = make("a", "ov-pcard-handle");
+      const anchor = make("a", "ov-sicon");
       anchor.href = url;
       anchor.target = "_blank";
       anchor.rel = "noopener me";
-      anchor.append(make("span", "ov-pcard-site", label), make("span", "ov-pcard-id", handleOf(label, url)));
-      item.append(anchor);
-      handles.append(item);
+      anchor.title = label;
+      anchor.setAttribute("aria-label", label);
+      anchor.innerHTML = iconFor(label);
+      icons.append(anchor);
     }
-    profileCard.append(handles);
+    profileCard.append(icons);
   }
   heroEl.append(profileCard);
   rootEl.append(heroEl);
-
-          // Profile dossier — same facts as the terminal `whoami` view
-          const hacker = snapshot.hacker || {};
-          const dossier = [
-            [hacker.handle ? `@${hacker.handle}` : "", "HackerOne handle", hacker.bio || ""],
-            [hacker.reputation != null ? String(hacker.reputation) : "", "HackerOne reputation", ""],
-            [hacker.memberSince || "", "Member since", "hackerone account"],
-            [snapshot.contributions ? `${fmt(snapshot.contributions.total)} commits` : "", `${snapshot.contributions?.from || ""} → ${snapshot.contributions?.to || ""}`, "logged contributions"],
-            [snapshot.stars ? `${snapshot.stars.repositoryCount} repos · ${fmt(snapshot.stars.total)} stars` : "", "github", "public owned repositories"],
-          ].filter(([value]) => value);
-          if (dossier.length) {
-            const profileSec = section("ov-profile", "Profile", "The dossier behind whoami — public facts, no login required.");
-            const profileGrid = make("div", "ov-grid");
-            for (const [value, label, sub] of dossier) {
-              const fact = make("div", "ov-card");
-              fact.dataset.search = `${value} ${label} ${sub}`;
-              cards.push(fact);
-              fact.append(make("span", "ov-date", label));
-              fact.append(make("h3", "ov-card-t", value));
-              if (sub) fact.append(make("p", "ov-card-p", sub));
-              profileGrid.append(fact);
-            }
-            profileSec.append(profileGrid);
-            rootEl.append(profileSec);
-          }
 
           // Search (also bound to Ctrl/Cmd+K globally below)
           const searchWrap = make("div", "ov-searchwrap");
@@ -863,15 +813,48 @@ function buildOverview(host) {
             rootEl.append(talksSec);
           }
 
-          // Arsenal + elsewhere (nav links jump here)
+          // Arsenal — clean board: languages (with bars), tools, skills.
+          // The 3D Tesseract artifact floats top-right (artifacts.js).
           if (stack) {
             const arsenalSec = section("ov-arsenal", "Arsenal", "Languages, tools and skills in daily use.");
-            const row = make("div", "ov-arsenal");
-            for (const lang of stack.languages || []) row.append(make("span", "ov-chip is-big", lang.repos ? `${lang.name} · ${lang.repos} repo${lang.repos === 1 ? "" : "s"}` : lang.name));
-            for (const tool of stack.tools || []) row.append(make("span", "ov-chip is-big", tool.name));
-            for (const tool of stack.ai || []) row.append(make("span", "ov-chip is-big", tool.name));
-            for (const skill of stack.skills || []) row.append(make("span", "ov-chip is-big", skill));
-            arsenalSec.append(row);
+            const tess = make("canvas", "ov-art ov-tess");
+            tess.setAttribute("aria-hidden", "true");
+            const board = make("div", "ars-board");
+            const langCol = make("div", "ars-col");
+            langCol.append(make("h3", "ars-h", "languages"));
+            const langList = make("ul", "ars-langs");
+            const maxRepos = Math.max(1, ...(stack.languages || []).map((lang) => lang.repos || 0));
+            for (const lang of stack.languages || []) {
+              const li = make("li", "ars-lang");
+              const top = make("span", "ars-lang-top");
+              top.append(make("span", "ars-lang-name", lang.name));
+              if (lang.repos) top.append(make("span", "ars-lang-repos", `${lang.repos} repo${lang.repos === 1 ? "" : "s"}`));
+              li.append(top);
+              const bar = make("span", "ars-bar");
+              const fill = make("i", "ars-bar-fill");
+              fill.style.width = `${Math.round(((lang.repos || 0) / maxRepos) * 100)}%`;
+              bar.append(fill);
+              li.append(bar);
+              langList.append(li);
+            }
+            langCol.append(langList);
+            const toolCol = make("div", "ars-col");
+            toolCol.append(make("h3", "ars-h", "tools"));
+            const toolList = make("div", "ars-tools");
+            for (const name of [...(stack.tools || []).map((tool) => tool.name), ...(stack.ai || []).map((tool) => tool.name)]) toolList.append(make("span", "ars-tool", name));
+            toolCol.append(toolList);
+            const skillCol = make("div", "ars-col is-skills");
+            skillCol.append(make("h3", "ars-h", "skills"));
+            const skillList = make("ul", "ars-skills");
+            for (const skill of stack.skills || []) {
+              const li = make("li", "ars-skill");
+              li.append(make("span", "ars-tick", "▹"), make("span", "", skill));
+              skillList.append(li);
+            }
+            skillCol.append(skillList);
+            // Tesseract artifact sits in its own column between tools & skills
+            board.append(langCol, toolCol, tess, skillCol);
+            arsenalSec.append(board);
             rootEl.append(arsenalSec);
           }
 
@@ -887,6 +870,21 @@ function buildOverview(host) {
           elseSec.append(linksRow);
           rootEl.append(elseSec);
 
+          // Terminal CTA with the 3D CRT artifact (click opens terminal mode)
+          const termSec = make("section", "ov-sec ov-crtsec");
+          const crtBtn = make("button", "ov-crt");
+          crtBtn.type = "button";
+          crtBtn.setAttribute("aria-label", "Enter terminal mode");
+          const crtCanvas = make("canvas", "ov-art ov-crt-canvas");
+          crtCanvas.setAttribute("aria-hidden", "true");
+          crtBtn.append(crtCanvas);
+          const crtCopy = make("span", "ov-crt-copy");
+          crtCopy.append(make("b", "", "$ prefer the terminal?"), make("span", "", "Enter the classic zsh editor — wheel, notes, worm and themes."));
+          crtBtn.append(crtCopy);
+          crtBtn.addEventListener("click", () => goEntry("about"));
+          termSec.append(crtBtn);
+          rootEl.append(termSec);
+
           rootEl.append(make("p", "ov-foot", "// security, recon, web exploitation. — press ⌨ terminal mode (top) anytime for the classic editor"));
 
           const applyFilter = () => {
@@ -900,6 +898,16 @@ function buildOverview(host) {
             if (postNoHit) postNoHit.hidden = visiblePosts > 0;
           };
           input.addEventListener("input", applyFilter);
+
+  // Pointer-tracking spotlight on every card (CSS uses --mx/--my).
+  rootEl.addEventListener("pointermove", (event) => {
+    const target = event.target instanceof Element ? event.target.closest(".ov-card") : null;
+    if (!target) return;
+    const rect = target.getBoundingClientRect();
+    target.style.setProperty("--mx", `${event.clientX - rect.left}px`);
+    target.style.setProperty("--my", `${event.clientY - rect.top}px`);
+  }, { passive: true });
+
   host.append(rootEl);
 
   // Scroll-spy: highlight the navbar link of whichever section is at the top
@@ -1008,6 +1016,12 @@ function open(entry, force = false) {
     const host = make("div", "ov-host");
     buffer.append(host);
     buildOverview(host);
+    overviewArtifacts?.destroy();
+    overviewArtifacts = createArtifacts(host);
+    cleanup = () => {
+      overviewArtifacts?.destroy();
+      overviewArtifacts = null;
+    };
     paintFade();
     buffer.scrollTop = 0;
   } else if (entry.kind === "about") {
