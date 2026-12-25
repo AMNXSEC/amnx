@@ -2206,22 +2206,80 @@ function renderPage(entry, host) {
     const channel = content.content?.channel || "";
     pgHeader(root, { kicker: "// youtube", title: "Content", sub: channel ? `Videos and shorts — ${channel.replace(/^https:\/\//, "")}` : "Videos and shorts." });
     root.append(youtubeChannelCard(false));
-    const kinds = [...new Set(items.map((item) => item.kind || "Video"))];
+
+    const state = { kind: "", q: "", sort: "new" };
+    const controls = make("div", "content-controls");
     const filters = make("div", "pg-filters content-filters");
-    const countEl = make("p", "pg-count content-count", `Showing all ${items.length} video${items.length === 1 ? "" : "s"}`);
+    filters.setAttribute("role", "tablist");
+    filters.setAttribute("aria-label", "Video type");
+    const kindDefs = [["", "all", items.length], ["Video", "Videos", items.filter((item) => (item.kind || "Video") === "Video").length], ["Shorts", "Shorts", items.filter((item) => (item.kind || "Video") === "Shorts").length]];
+    const filterBtns = [];
+    for (const [kind, label, count] of kindDefs) {
+      const btn = make("button", "pg-filter content-filter" + (kind === "" ? " is-on" : ""), `${label} · ${count}`);
+      btn.type = "button";
+      btn.dataset.kind = kind;
+      btn.setAttribute("role", "tab");
+      btn.setAttribute("aria-selected", String(kind === ""));
+      filters.append(btn);
+      filterBtns.push(btn);
+    }
+
+    const searchWrap = make("label", "bp-search-wrap content-search");
+    searchWrap.append(make("span", "bp-search-glyph", "⌕"));
+    const searchInput = make("input", "bp-search content-search-input");
+    searchInput.type = "search";
+    searchInput.placeholder = "Search videos…";
+    searchInput.setAttribute("aria-label", "Search videos");
+    searchInput.autocomplete = "off";
+    searchWrap.append(searchInput);
+
+    const sortWrap = make("label", "content-sort-wrap");
+    sortWrap.append(make("span", "content-sort-label", "Sort"));
+    const sortSel = make("select", "content-sort");
+    sortSel.setAttribute("aria-label", "Sort videos");
+    for (const [value, label] of [["new", "Newest"], ["old", "Oldest"], ["az", "A–Z"]]) {
+      const opt = make("option", "", label);
+      opt.value = value;
+      sortSel.append(opt);
+    }
+    sortWrap.append(sortSel);
+    controls.append(filters, searchWrap, sortWrap);
+
+    const countEl = make("p", "pg-count content-count", "");
     countEl.setAttribute("role", "status");
     const grid = make("div", "ov-grid home-content content-grid");
     const videoCards = [];
+    const cardData = new Map();
     for (const item of items) {
       const cardEl = videoCard(item, null);
       cardEl.dataset.kind = item.kind || "Video";
+      cardEl.dataset.title = String(item.title || "").toLowerCase();
+      cardEl.dataset.date = String(item.published || "");
+      cardEl.dataset.search = `${item.kind || ""} ${item.title} ${item.desc || ""}`.toLowerCase();
       videoCards.push(cardEl);
+      cardData.set(cardEl, item);
       grid.append(cardEl);
     }
-    const applyKind = (kind) => {
+
+    const empty = make("div", "bp-empty content-empty");
+    empty.hidden = true;
+    empty.append(make("b", "", "No videos match those filters."), make("span", "", "Try another type, search word or reset."));
+    const resetBtn = make("button", "ov-btn", "Reset filters");
+    resetBtn.type = "button";
+    empty.append(resetBtn);
+
+    const apply = () => {
+      const words = state.q.toLowerCase().split(/\s+/).filter(Boolean);
+      const sorted = [...videoCards].sort((a, b) => {
+        if (state.sort === "az") return a.dataset.title.localeCompare(b.dataset.title);
+        const da = a.dataset.date || "";
+        const db = b.dataset.date || "";
+        return state.sort === "old" ? da.localeCompare(db) || a.dataset.title.localeCompare(b.dataset.title) : db.localeCompare(da) || a.dataset.title.localeCompare(b.dataset.title);
+      });
+      for (const c of sorted) grid.append(c);
       let shown = 0;
       for (const c of videoCards) {
-        const hit = !kind || c.dataset.kind === kind;
+        const hit = (!state.kind || c.dataset.kind === state.kind) && words.every((w) => (c.dataset.search || "").includes(w));
         c.hidden = !hit;
         if (hit) {
           shown++;
@@ -2230,28 +2288,46 @@ function renderPage(entry, host) {
           c.classList.add("pg-pop");
         }
       }
-      for (const b of filters.querySelectorAll(".pg-filter")) b.classList.toggle("is-on", b.dataset.kind === (kind || ""));
-      countEl.textContent = kind
-        ? `Showing ${shown} ${kind.toLowerCase()}${shown === 1 || /s$/i.test(kind) ? "" : "s"}`
-        : `Showing all ${items.length} video${items.length === 1 ? "" : "s"}`;
+      for (const btn of filterBtns) {
+        const on = (btn.dataset.kind || "") === state.kind;
+        btn.classList.toggle("is-on", on);
+        btn.setAttribute("aria-selected", String(on));
+      }
+      const bits = [];
+      if (state.kind) bits.push(state.kind === "Video" ? "Videos" : state.kind);
+      if (state.q.trim()) bits.push(`“${state.q.trim()}”`);
+      countEl.textContent = bits.length ? `Showing ${shown} of ${items.length} video${items.length === 1 ? "" : "s"} · ${bits.join(" · ")}` : `Showing all ${items.length} video${items.length === 1 ? "" : "s"}`;
+      empty.hidden = shown > 0 || !items.length;
+    };
+
+    const reset = () => {
+      state.kind = "";
+      state.q = "";
+      state.sort = "new";
+      searchInput.value = "";
+      sortSel.value = "new";
+      apply();
     };
     filters.addEventListener("click", (event) => {
-      const btn = event.target instanceof Element ? event.target.closest(".pg-filter") : null;
-      if (btn) applyKind(btn.dataset.kind || "");
+      const btn = event.target instanceof Element ? event.target.closest(".content-filter") : null;
+      if (!btn) return;
+      state.kind = btn.dataset.kind || "";
+      apply();
     });
-    const allBtn = make("button", "pg-filter is-on", `all · ${items.length}`);
-    allBtn.type = "button";
-    allBtn.dataset.kind = "";
-    filters.append(allBtn);
-    for (const kind of kinds) {
-      const btn = make("button", "pg-filter", kind);
-      btn.type = "button";
-      btn.dataset.kind = kind;
-      filters.append(btn);
-    }
-    root.append(filters, countEl);
-    if (items.length) root.append(grid);
+    searchInput.addEventListener("input", () => {
+      state.q = searchInput.value;
+      apply();
+    });
+    sortSel.addEventListener("change", () => {
+      state.sort = sortSel.value;
+      apply();
+    });
+    resetBtn.addEventListener("click", reset);
+
+    root.append(controls, countEl);
+    if (items.length) root.append(grid, empty);
     else root.append(make("p", "ov-nohit", "No videos yet."));
+    apply();
   } else if (kind === "page-courses") {
     const courses = content.courses || [];
     pgHeader(root, { kicker: "// courses", title: "Courses", sub: "Step-by-step courses built from real testing workflows." });
