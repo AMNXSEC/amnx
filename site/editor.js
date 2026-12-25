@@ -1443,10 +1443,11 @@ function siteFooter() {
 
   const links = make("nav", "site-foot-links");
   links.setAttribute("aria-label", "Site pages");
-  const pages = [["home", "#overview"], ["about", "#about/"], ["work", "#work/"], ["blog", "#blog/"]];
+  const pages = [["home", "#overview"], ["about", "#about/"]];
+  if (stack) pages.push(["arsenal", "#arsenal/"]);
+  pages.push(["work", "#work/"], ["blog", "#blog/"]);
   if ((content.content?.items || []).length) pages.push(["content", "#content/"]);
   if ((content.courses || []).length) pages.push(["courses", "#courses/"]);
-  if (stack) pages.push(["arsenal", "#arsenal/"]);
   pages.push(["contact", "#contact/"]);
   for (const [label, href] of pages) {
     const a = make("a", "", label);
