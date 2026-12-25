@@ -144,6 +144,7 @@ const projectEntries = content.projects.map((project) => ({ id: project.repo, la
 const workProjects = projectEntries.filter((entry) => entry.section === "work");
 const shipped = themes.filter((theme) => theme.included);
 const entries = [
+  { id: "overview", label: "overview", kind: "overview", tile: "about" },
   { id: "about", label: "whoami", kind: "about", tile: "about" },
   ...projectEntries.filter((entry) => !entry.parent && entry.section !== "work"),
   { id: "work", label: "work/", kind: "work", tile: "work" },
@@ -596,7 +597,271 @@ function blogSpec() {
   };
 }
 
+function overviewSpec() {
+  return {
+    cwd: "~",
+    branch: null,
+    blocks: [
+      {
+        cmd: "overview --start",
+        mount(host) {
+          const rootEl = make("div", "ov");
+          const cards = [];
+          const card = (href, search) => {
+            const link = make("a", "ov-card");
+            link.href = href;
+            link.dataset.search = search || "";
+            cards.push(link);
+            return link;
+          };
+          const section = (id, title, sub) => {
+            const sec = make("section", "ov-sec");
+            if (id) sec.id = id;
+            sec.append(make("h2", "ov-h", title));
+            if (sub) sec.append(make("p", "ov-sub", sub));
+            return sec;
+          };
+          const chips = (parent, values) => {
+            if (!values?.length) return;
+            const row = make("span", "ov-chips");
+            for (const value of values) row.append(make("span", "ov-chip", value));
+            parent.append(row);
+          };
+          const goEntry = (kind) => {
+            const target = entries.find((entry) => entry.kind === kind || entry.id === kind);
+            if (target) goTo(target);
+          };
+
+          // Hero
+          const heroEl = make("div", "ov-hero");
+          const work0 = (content.work || [])[0];
+          heroEl.append(make("p", "ov-kicker", work0 ? `// ${work0.title} · ${work0.org}` : `// ${about.name}`));
+          heroEl.append(make("h1", "ov-title", about.bio[1] || about.name));
+          heroEl.append(make("p", "ov-sub", about.bio[0] || ""));
+          const ctas = make("div", "ov-ctas");
+          const blogBtn = make("button", "ov-btn is-primary", "Read the blog →");
+          blogBtn.type = "button";
+          blogBtn.addEventListener("click", () => goEntry("blog"));
+          const workBtn = make("button", "ov-btn", "See the work");
+          workBtn.type = "button";
+          workBtn.addEventListener("click", () => goEntry("work"));
+          const termBtn = make("button", "ov-btn", "⌨ terminal mode");
+          termBtn.type = "button";
+          termBtn.addEventListener("click", () => goEntry("about"));
+          ctas.append(blogBtn, workBtn, termBtn);
+          heroEl.append(ctas);
+
+          const stats = make("div", "ov-stats");
+          for (const [value, label] of [
+            [String(content.projects.length), "Projects"],
+            [String(blog.list().length), "Blog posts"],
+            [String(themes.length), "Color themes"],
+            [snapshot.hacker?.handle ? `@${snapshot.hacker.handle}` : about.name, "HackerOne · Bugcrowd"],
+          ]) {
+            const stat = make("span", "ov-stat");
+            stat.append(make("b", "", value), make("span", "", label));
+            stats.append(stat);
+          }
+          heroEl.append(stats);
+          rootEl.append(heroEl);
+
+          // Profile dossier — same facts as the terminal `whoami` view
+          const hacker = snapshot.hacker || {};
+          const dossier = [
+            [hacker.handle ? `@${hacker.handle}` : "", "HackerOne handle", hacker.bio || ""],
+            [hacker.reputation != null ? String(hacker.reputation) : "", "HackerOne reputation", ""],
+            [hacker.memberSince || "", "Member since", "hackerone account"],
+            [snapshot.contributions ? `${fmt(snapshot.contributions.total)} commits` : "", `${snapshot.contributions?.from || ""} → ${snapshot.contributions?.to || ""}`, "logged contributions"],
+            [snapshot.stars ? `${snapshot.stars.repositoryCount} repos · ${fmt(snapshot.stars.total)} stars` : "", "github", "public owned repositories"],
+          ].filter(([value]) => value);
+          if (dossier.length) {
+            const profileSec = section(null, "Profile", "The dossier behind whoami — public facts, no login required.");
+            const profileGrid = make("div", "ov-grid");
+            for (const [value, label, sub] of dossier) {
+              const fact = make("div", "ov-card");
+              fact.dataset.search = `${value} ${label} ${sub}`;
+              cards.push(fact);
+              fact.append(make("span", "ov-date", label));
+              fact.append(make("h3", "ov-card-t", value));
+              if (sub) fact.append(make("p", "ov-card-p", sub));
+              profileGrid.append(fact);
+            }
+            profileSec.append(profileGrid);
+            rootEl.append(profileSec);
+          }
+
+          // Search (also bound to Ctrl/Cmd+K globally below)
+          const searchWrap = make("div", "ov-searchwrap");
+          const input = make("input", "ov-search");
+          input.type = "search";
+          input.placeholder = "Search posts, projects, sections…  ( Ctrl+K )";
+          input.setAttribute("aria-label", "Search posts, projects and sections");
+          const noHit = make("p", "ov-nohit", "No posts or projects match your search.");
+          noHit.hidden = true;
+          searchWrap.append(input);
+          rootEl.append(searchWrap);
+
+          // Latest posts (auto-filled from blog/posts/*.md via content.json)
+          const postSec = section("ov-posts", "Latest from the blog", "Full write-ups with evidence, not tweets.");
+          const postGrid = make("div", "ov-grid");
+          for (const post of blog.list()) {
+            const link = card(`#blog/${post.slug}`, `${post.title} ${post.tags.join(" ")} blog`);
+            link.append(make("span", "ov-date", `${blog.formatDate(post.date)} · ${readMinutes(post.body)} min read`));
+            link.append(make("h3", "ov-card-t", post.title));
+            if (post.excerpt) link.append(make("p", "ov-card-p", post.excerpt));
+            chips(link, post.tags.map((tag) => `#${tag}`));
+            link.append(make("span", "ov-go", "Read post →"));
+            postGrid.append(link);
+          }
+          postSec.append(postGrid, noHit);
+          const postNoHit = noHit;
+          rootEl.append(postSec);
+
+          // Featured work
+          const workSec = section("ov-work", "Work", "Roles and the projects built along the way.");
+          if ((content.work || []).length) {
+            const expGrid = make("div", "ov-grid");
+            for (const job of content.work) {
+              const link = card("#work", `${job.title} ${job.org || ""} ${job.where || ""} ${job.desc || ""}`);
+              link.append(make("span", "ov-date", [job.when, job.org].filter(Boolean).join(" · ")));
+              link.append(make("h3", "ov-card-t", job.title));
+              if (job.where) link.append(make("p", "ov-card-p", job.where));
+              if (job.desc) link.append(make("p", "ov-card-p", job.desc));
+              link.append(make("span", "ov-go", "Open work/ →"));
+              expGrid.append(link);
+            }
+            workSec.append(expGrid);
+          }
+          const workGrid = make("div", "ov-grid");
+          for (const entry of projectEntries) {
+            const project = entry.data;
+            const link = card(`#${entry.id}`, `${project.name} ${project.tag || ""} ${(project.stack || []).join(" ")}`);
+            link.append(make("span", "ov-date", project.tag || ""));
+            link.append(make("h3", "ov-card-t", project.name));
+            link.append(make("p", "ov-card-p", project.description || ""));
+            chips(link, project.stack || []);
+            link.append(make("span", "ov-go", "See how it works →"));
+            workGrid.append(link);
+          }
+          if (projectEntries.length) workSec.append(make("h3", "ov-subh", "Projects"));
+          workSec.append(workGrid);
+          rootEl.append(workSec);
+
+          // Content (YouTube) — same items as the terminal content/ view
+          const contentItems = content.content?.items || [];
+          if (contentItems.length) {
+            const channel = content.content?.channel || "";
+            const contentSec = section(null, "Content", channel ? `Videos and shorts — ${channel.replace(/^https:\/\//, "")}` : "Videos and shorts.");
+            const contentGrid = make("div", "ov-grid");
+            for (const item of contentItems) {
+              const link = card(item.url || "#", `${item.kind || ""} ${item.title} ${item.desc || ""} youtube video`);
+              link.target = "_blank";
+              link.rel = "noopener";
+              link.append(make("span", "ov-date", item.kind || "video"));
+              link.append(make("h3", "ov-card-t", item.title));
+              if (item.desc) link.append(make("p", "ov-card-p", item.desc));
+              link.append(make("span", "ov-go", "Watch on YouTube ↗"));
+              contentGrid.append(link);
+            }
+            contentSec.append(contentGrid);
+            rootEl.append(contentSec);
+          }
+
+          // Talks (only when there are any — same data as terminal talks/)
+          const talks = content.talks || [];
+          if (talks.length) {
+            const talksSec = section(null, "Talks", "Talks and appearances.");
+            const talksGrid = make("div", "ov-grid");
+            for (const talk of talks) {
+              const link = card("#talks", `${talk.title || ""} ${talk.org || ""} ${talk.where || ""}`);
+              link.append(make("span", "ov-date", [talk.when, talk.where].filter(Boolean).join(" · ")));
+              link.append(make("h3", "ov-card-t", talk.title || talk.org || "Talk"));
+              if (talk.desc) link.append(make("p", "ov-card-p", talk.desc));
+              talksGrid.append(link);
+            }
+            talksSec.append(talksGrid);
+            rootEl.append(talksSec);
+          }
+
+          // Explore + themes + arsenal + elsewhere
+          const exploreSec = section(null, "Explore");
+          const exploreRow = make("div", "ov-explore");
+          for (const [kind, label] of [["blog", "blog/"], ["work", "work/"], ...((content.content?.items || []).length ? [["content", "content/"]] : []), ...((content.talks || []).length ? [["talks", "talks/"]] : []), ...(stack ? [["stack", "arsenal/"]] : []), ["themes", "themes/"], ["about", "whoami (terminal)"]]) {
+            if (!entries.some((entry) => entry.kind === kind)) continue;
+            const link = card(`#${kind === "stack" ? "arsenal" : kind}`, label);
+            link.classList.add("ov-explore-link");
+            link.textContent = label;
+            exploreRow.append(link);
+          }
+          exploreSec.append(exploreRow);
+          rootEl.append(exploreSec);
+
+          const themeSec = section(null, "Themes", "One click recolors the whole editor — remembered on this device.");
+          const dots = make("div", "ov-dots");
+          for (const palette of content.palettes || []) {
+            const dot = make("button", "ov-dot");
+            dot.type = "button";
+            dot.style.background = palette.accent;
+            dot.title = palette.name;
+            dot.setAttribute("aria-label", `${palette.name} theme`);
+            dot.setAttribute("aria-pressed", String(key(palette.name) === currentTheme));
+            dot.addEventListener("click", () => {
+              if (applyTheme(palette.name, true)) {
+                dots.querySelectorAll(".ov-dot").forEach((el) => el.setAttribute("aria-pressed", "false"));
+                dot.setAttribute("aria-pressed", "true");
+              }
+            });
+            dots.append(dot);
+          }
+          themeSec.append(dots);
+          rootEl.append(themeSec);
+
+          if (stack) {
+            const arsenalSec = section(null, "Arsenal", "Languages, tools and skills in daily use.");
+            const row = make("div", "ov-arsenal");
+            for (const lang of stack.languages || []) row.append(make("span", "ov-chip is-big", lang.repos ? `${lang.name} · ${lang.repos} repo${lang.repos === 1 ? "" : "s"}` : lang.name));
+            for (const tool of stack.tools || []) row.append(make("span", "ov-chip is-big", tool.name));
+            for (const tool of stack.ai || []) row.append(make("span", "ov-chip is-big", tool.name));
+            for (const skill of stack.skills || []) row.append(make("span", "ov-chip is-big", skill));
+            arsenalSec.append(row);
+            rootEl.append(arsenalSec);
+          }
+
+          const elseSec = section(null, "Elsewhere", "Bug bounty profiles, code and videos.");
+          const linksRow = make("div", "ov-elsewhere");
+          for (const linkData of about.links) {
+            const link = make("a", "ov-else-link", `${linkData.name} ↗`);
+            link.href = linkData.url;
+            link.target = "_blank";
+            link.rel = "noopener me";
+            linksRow.append(link);
+          }
+          elseSec.append(linksRow);
+          rootEl.append(elseSec);
+
+          rootEl.append(make("p", "ov-foot", "// security, recon, web exploitation. — press ⌨ terminal mode (top) anytime for the classic editor"));
+
+          const applyFilter = () => {
+            const needle = input.value.trim().toLowerCase();
+            let visiblePosts = 0;
+            for (const link of cards) {
+              const hit = !needle || `${link.textContent} ${link.dataset.search}`.toLowerCase().includes(needle);
+              link.hidden = !hit;
+              if (hit && link.closest("#ov-posts")) visiblePosts++;
+            }
+            if (postNoHit) postNoHit.hidden = visiblePosts > 0;
+          };
+          input.addEventListener("input", applyFilter);
+          host.append(rootEl);
+          return () => {};
+        },
+      },
+    ],
+  };
+}
+
 function textOf(entry) {
+  if (entry.kind === "overview") return [about.bio.join(" "), ...blog.list().map((post) => `${post.title} ${post.excerpt}`), ...content.projects.map((project) => `${project.name} ${project.description}`)].join(" ");
   if (entry.kind === "work") return [...(content.work || []).map((item) => `${item.title} ${item.org || ""} ${item.desc || ""}`), ...workProjects.map((item) => `${item.data.name || item.data.repo} ${item.data.description || ""}`)].join(" ");
   if (entry.kind === "talks") return (content.talks || []).map((item) => `${item.name} ${item.place} ${item.desc || ""}`).join(" ");
   if (entry.kind === "blog") return blog.list().map((post) => `${post.title} ${post.tags.join(" ")} ${post.excerpt}`).join(" ");
@@ -623,6 +888,7 @@ function barView(entry) {
   if (entry.kind === "blog") return [["POSTS", String(blog.list().length)]];
   if (entry.kind === "post") return [["READ", `${readMinutes(entry.data.body)} MIN`], ["DATE", entry.data.date || "—"]];
   if (entry.kind === "stack") return [["LANGS", String(stack.languages.length)], ["TOOLS", String(stack.tools.length)], ["SKILLS", String(stack.skills?.length ?? 0)]];
+  if (entry.kind === "overview") return [["POSTS", String(blog.list().length)], ["PROJECTS", String(content.projects.length)], ["THEMES", String(themes.length)]];
   return [["REP", fmt(snapshot.hacker.reputation)], ["HANDLE", snapshot.hacker.handle.toUpperCase()], ["COMMITS", fmt(snapshot.contributions.total)]];
 }
 
@@ -655,6 +921,11 @@ function open(entry, force = false) {
     winbar.textContent = `zsh — ${project.section === "work" ? "~/work" : "~/hunt"}/${project.repo}`;
     tabFile.textContent = `/${project.repo}`;
     terminal.show(projectSpec(project));
+    cleanup = () => terminal.destroy();
+  } else if (entry.kind === "overview") {
+    winbar.textContent = `overview — ~ · ${about.name}`;
+    tabFile.textContent = "/overview/";
+    terminal.show(overviewSpec());
     cleanup = () => terminal.destroy();
   } else if (entry.kind === "about") {
     winbar.textContent = `zsh — ~ · ${about.name}`;
@@ -754,7 +1025,8 @@ tabline.addEventListener("click", () => (editor.classList.contains("is-tree-open
 
 function findEntry(name) {
   const wanted = key(name.replace(/\/README\.md$/i, "").replace(/^~\/hunt\/?/, ""));
-  if (!wanted || ["readmemd", "about", "whoami", "home"].includes(wanted)) return entries.find((entry) => entry.kind === "about");
+  if (!wanted || ["readmemd", "about", "whoami"].includes(wanted)) return entries.find((entry) => entry.kind === "about");
+  if (["overview", "home"].includes(wanted)) return entries.find((entry) => entry.kind === "overview");
   if (["git", "gitlog", "log"].includes(wanted)) return entries.find((entry) => entry.kind === "stack") || entries.find((entry) => entry.kind === "about");
   return entries.find((entry) => key(entry.id) === wanted || key(entry.label) === wanted);
 }
@@ -866,6 +1138,9 @@ document.addEventListener("keydown", (event) => {
     commandKey(event);
     return;
   }
+  // Form fields (e.g. the overview search box) keep native typing: the
+  // single-key editor shortcuts below must not swallow j/k/d/space/etc.
+  if (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable='true']")) return;
   const target = event.target instanceof Element ? event.target : null;
   if (target?.closest(".rack") || (target?.closest(".frame.is-xray") && ["Escape", "Enter", " "].includes(event.key))) return;
   if (event.key === ":") {
@@ -924,6 +1199,25 @@ window.addEventListener("hashchange", () => {
   const id = decodeURIComponent(location.hash.slice(1));
   const entry = entries.find((item) => item.id === id) || blog.entryFor(id);
   if (entry && entry !== openEntry) goTo(entry);
+});
+
+// Ctrl/Cmd+K: jump to the overview and focus its search box.
+window.addEventListener("keydown", (event) => {
+  if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "k") return;
+  event.preventDefault();
+  const overview = entries.find((entry) => entry.kind === "overview");
+  if (overview && openEntry !== overview) goTo(overview);
+  let tries = 0;
+  const tryFocus = () => {
+    const input = buffer.querySelector(".ov-search");
+    if (input) {
+      input.focus();
+      input.select();
+    } else if (++tries < 20) {
+      setTimeout(tryFocus, 120);
+    }
+  };
+  tryFocus();
 });
 
 narrow.addEventListener("change", () => {
