@@ -1,6 +1,11 @@
 // Blog: posts store, reader, writer and GitHub publish (no backend).
 // Posts live in blog/posts.json in your GitHub repo. The browser commits changes
 // with a fine-grained token you enter in the writer settings. The token stays in localStorage.
+//
+// Owner gate: the write/edit UI only appears in browsers the owner has unlocked
+// (see isOwner below). Everyone else gets the read-only blog. Publishing itself
+// additionally requires the GitHub token, so the gate is a visibility control,
+// not a security boundary — never share the token.
 import { renderMarkdown, readMinutes, escape } from "./markdown.js";
 
 const make = (tag, className, text) => {
@@ -120,6 +125,36 @@ export function createBlog({ content, prefix = "amnx", onChange = () => {} }) {
       token: String(local.token || "").trim(),
     };
   }
+
+  // Owner mode is per-browser. It is unlocked by:
+  //   1. visiting the unlinked bookmarked route  site/#blog/write  (owner-only entry point), or
+  //   2. having saved a GitHub publish token in this browser (only the owner ever does).
+  // Once unlocked it persists in localStorage, so the write button shows only to the owner.
+  function hasSavedToken() {
+    return Boolean(String(store.get("publish", {})?.token || "").trim());
+  }
+
+  function isOwner() {
+    try {
+      return store.get("owner") === 1 || hasSavedToken();
+    } catch {
+      return false;
+    }
+  }
+
+  function unlockOwner() {
+    store.set("owner", 1);
+  }
+
+  function lockOwner() {
+    store.set("owner", null);
+    const target = publishTarget();
+    store.set("publish", { ...target, token: "" });
+  }
+
+  try {
+    if (decodeURIComponent(location.hash.slice(1)) === "blog/write") unlockOwner();
+  } catch {}
 
   function applyDeleted(list) {
     const deleted = store.get("deleted", []) || [];
@@ -343,10 +378,13 @@ export function createBlog({ content, prefix = "amnx", onChange = () => {} }) {
     share.type = "button";
     share.title = "share this post";
     share.addEventListener("click", () => sharePost(post, share));
-    const edit = make("button", "article-btn", "✎ edit post");
-    edit.type = "button";
-    edit.addEventListener("click", () => openWriter(post));
-    actions.append(share, edit);
+    actions.append(share);
+    if (isOwner()) {
+      const edit = make("button", "article-btn", "✎ edit post");
+      edit.type = "button";
+      edit.addEventListener("click", () => openWriter(post));
+      actions.append(edit);
+    }
     bar.append(close, actions);
     return bar;
   }
@@ -435,6 +473,7 @@ export function createBlog({ content, prefix = "amnx", onChange = () => {} }) {
   let writerFocused = null;
 
   function openWriter(existing = null) {
+    if (!isOwner()) return;
     closeWriter();
     writerFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const draft = store.get("draft", null);
@@ -618,12 +657,21 @@ export function createBlog({ content, prefix = "amnx", onChange = () => {} }) {
     const settingsRow = make("div", "bw-actions");
     const saveSettings = make("button", "bw-btn is-primary", "save settings");
     saveSettings.type = "button";
-    settingsRow.append(saveSettings);
+    const lockBtn = make("button", "bw-btn is-danger", "lock this browser");
+    lockBtn.type = "button";
+    lockBtn.title = "forget the token and owner mode on this browser";
+    lockBtn.addEventListener("click", () => {
+      lockOwner();
+      closeWriter();
+      onChange();
+    });
+    settingsRow.append(saveSettings, lockBtn);
     settings.append(repoEl.closest(".bw-field"), branchEl.closest(".bw-field"), pathEl.closest(".bw-field"), tokenEl.closest(".bw-field"), settingsNote, settingsRow);
     // reorder fields: one row of four inputs looks better in grid
     settings.classList.add("is-grid");
     const saveSettingsNow = () => {
       store.set("publish", { repo: repoEl.value.trim(), branch: branchEl.value.trim() || "main", path: pathEl.value.trim() || "blog/posts.json", token: tokenEl.value.trim() });
+      unlockOwner();
       settings.hidden = true;
       const target = publishTarget();
       setStatus(target.token && target.repo ? `publishing to ${target.repo} · ${target.branch}` : "settings saved · token still missing", !(target.token && target.repo));
@@ -764,6 +812,9 @@ export function createBlog({ content, prefix = "amnx", onChange = () => {} }) {
     openWriter,
     closeWriter,
     isWriting: () => Boolean(writer),
+    isOwner,
+    unlockOwner,
+    lockOwner,
     publishTarget,
     formatDate,
   };

@@ -55,7 +55,9 @@ node scripts/build-data.mjs
 
 This updates `site/content.json`, the themes, the wall, and the HTML/JS data fields offline. Use `node scripts/build-data.mjs --fetch-github` only if you have the GitHub CLI (`gh`) set up and want fresh GitHub stats.
 
-Blog posts live in `blog/posts.json` as `{ "slug", "title", "date", "tags", "excerpt", "body", "updated" }`. `body` is markdown. To write and publish posts from the site, open the writer in **blog/** and set a fine-grained GitHub token with **Contents: read/write** on `AMNXSEC/amnx`. The token stays in that browser's local storage and is never committed. Image upload writes to `blog/assets/`.
+Blog posts live in `blog/posts.json` as `{ "slug", "title", "date", "tags", "excerpt", "body", "updated" }`. `body` is markdown. Image upload writes to `blog/assets/`.
+
+**Owner-only writer:** visitors only see the read-only blog — no write or edit buttons. To unlock the writer in *your* browser, open the unlinked bookmark `https://amnxsec.github.io/amnx/site/#blog/write` once, then paste a fine-grained GitHub token with **Contents: read/write** on `AMNXSEC/amnx` into writer **settings** and save. From then on, the write/edit buttons appear only in that browser (they are stored in local storage and never committed; use **settings → lock this browser** to forget them on a shared machine). Publishing still requires that token — the hidden UI alone grants nothing.
 
 ## Project structure
 
@@ -69,13 +71,25 @@ Blog posts live in `blog/posts.json` as `{ "slug", "title", "date", "tags", "exc
 | `site/assets/blog/` | Blog diagrams |
 | `index.html`, `glimpse.js`, `glimpse.css` | Intro page with code wall |
 | `serve.py` | Local dev server (no cache) |
+| `publish.bat` / `publish.ps1` / `publish.sh` | One-command local → GitHub publish (pull, build, commit, push) |
 | `.github/workflows/pages.yml` | GitHub Pages deploy on push to `main` |
 
 ## Deploy
 
-The site deploys to GitHub Pages from `main` by the workflow in `.github/workflows/pages.yml`.
+The site deploys to GitHub Pages from `main` by the workflow in `.github/workflows/pages.yml`. GitHub is the only host — there is no other server.
 
-1. Push to `https://github.com/AMNXSEC/amnx`.
+### Publish in one command (local → GitHub)
+
+Edit locally, preview with `python3 serve.py`, then publish:
+
+- **Windows:** double-click `publish.bat` in this folder (or in PowerShell: `.\publish.ps1 "blog: new post"`).
+- **WSL / Linux / macOS:** `./publish.sh "blog: new post"` (no message = it prompts, Enter = auto message).
+
+Both scripts do the whole flow: stash any uncommitted work → `git pull --rebase` (catches posts published from the browser) → `node scripts/build-data.mjs` → `git add -A` → commit → `git push origin main`. The push triggers the Pages workflow; the site is live ~30–60 s later. `--skip-build` / `-SkipBuild` skips the rebuild step.
+
+### Manual
+
+1. Push to `https://github.com/AMNXSEC/amnx` (`main`).
 2. Pages source must be **GitHub Actions** in repo settings.
 3. Open https://amnxsec.github.io/amnx/ and https://amnxsec.github.io/amnx/site/.
 

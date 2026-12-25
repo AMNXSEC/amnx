@@ -592,19 +592,23 @@ function blogSpec() {
         cmd: "ls posts/",
         out: [...out, ...(list.length ? [{ segments: [["↳ click a post title to read it · full screen and share are inside", "t-dim"]], className: "t-post-tip" }] : [])],
       },
-      {
-        cmd: "blog --new",
-        mount(host) {
-          const write = make("button", "t-btn", "✎ write a post");
-          write.type = "button";
-          write.addEventListener("click", () => blog.openWriter(null));
-          const hint = make("span", "t-btn-hint", "  markdown · live preview · publish to github");
-          const row = make("p", "t-btn-row");
-          row.append(write, hint);
-          host.append(row);
-          return () => {};
-        },
-      },
+      ...(blog.isOwner()
+        ? [
+            {
+              cmd: "blog --new",
+              mount(host) {
+                const write = make("button", "t-btn", "✎ write a post");
+                write.type = "button";
+                write.addEventListener("click", () => blog.openWriter(null));
+                const hint = make("span", "t-btn-hint", "  markdown · live preview · publish to github");
+                const row = make("p", "t-btn-row");
+                row.append(write, hint);
+                host.append(row);
+                return () => {};
+              },
+            },
+          ]
+        : []),
     ],
   };
 }
@@ -935,6 +939,14 @@ document.addEventListener("keydown", (event) => {
 
 window.addEventListener("hashchange", () => {
   const id = decodeURIComponent(location.hash.slice(1));
+  if (id === "blog/write") {
+    blog.unlockOwner();
+    history.replaceState(null, "", "#blog");
+    const blogEntry = entries.find((item) => item.id === "blog");
+    if (blogEntry) goTo(blogEntry);
+    blog.openWriter(null);
+    return;
+  }
   const entry = entries.find((item) => item.id === id) || blog.entryFor(id);
   if (entry && entry !== openEntry) goTo(entry);
 });
@@ -972,7 +984,12 @@ try {
 } catch {}
 applyTheme(saved && palettes.has(saved) ? saved : DEFAULT_THEME);
 
-const hashId = decodeURIComponent(location.hash.slice(1));
+let hashId = decodeURIComponent(location.hash.slice(1));
+const ownerWrite = hashId === "blog/write";
+if (ownerWrite) {
+  blog.unlockOwner();
+  hashId = "blog";
+}
 if (hashId.startsWith("blog/")) await blog.refresh().catch(() => {});
 const initialEntry = entries.find((entry) => entry.id === hashId) || blog.entryFor(hashId) || entries[0];
 const initialItem = entryOf(initialEntry);
@@ -1015,4 +1032,8 @@ if (!openEntry) {
   open(item.entry);
 }
 if (openEntry !== initialEntry) open(initialEntry);
+if (ownerWrite) {
+  history.replaceState(null, "", "#blog");
+  blog.openWriter(null);
+}
 blog.refresh().catch(() => {});
