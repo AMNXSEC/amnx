@@ -763,13 +763,9 @@ function buildArsenalBoard() {
     const cardEl = make("div", "ars-fw");
     cardEl.append(make("h4", "ars-fw-title", fw.title));
     if (fw.desc) cardEl.append(make("p", "ars-fw-desc", fw.desc));
-    const list = make("ul", "ars-fw-list");
-    for (const item of fw.items || []) {
-      const li = make("li", "ars-fw-item");
-      li.append(make("span", "ars-tick", "▹"), make("span", "", item));
-      list.append(li);
-    }
-    if (list.childNodes.length) cardEl.append(list);
+    const tags = make("div", "ars-fw-tags");
+    for (const item of fw.items || []) tags.append(make("span", "ars-fw-tag", item));
+    if (tags.childNodes.length) cardEl.append(tags);
     fwGrid.append(cardEl);
   }
   fwCol.append(fwGrid);
