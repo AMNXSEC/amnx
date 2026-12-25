@@ -42,9 +42,18 @@
       <a class="ovnav-link" href="#courses/">Courses</a>
       <a class="ovnav-link" href="#contact/">Contact</a>
       <span class="ovnav-spacer" aria-hidden="true"></span>
-      <div class="ovtheme-bar" role="group" aria-label="Color theme">
-        <span class="ovtheme-knob" aria-hidden="true"></span>
-        <div class="ovdots"></div>
+      <div class="ovtheme" id="ovtheme">
+        <button class="ovtheme-btn" id="ovthemeBtn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="ovthemeMenu" aria-label="Change color theme" title="Change theme">
+          <span class="ovtheme-prompt" aria-hidden="true">:</span>
+          <span class="ovtheme-swatch" id="ovthemeSwatch" aria-hidden="true"></span>
+          <span class="ovtheme-cur" id="ovthemeLabel">crimson</span>
+          <span class="ovtheme-caret" aria-hidden="true">▾</span>
+        </button>
+        <div class="ovtheme-menu" id="ovthemeMenu" role="listbox" aria-label="Color themes" hidden>
+          <div class="ovtheme-head" aria-hidden="true"><span>// themes</span><span>remembered here</span></div>
+          <div class="ovtheme-list" id="ovthemeList"></div>
+          <div class="ovtheme-foot" aria-hidden="true"><span><kbd>↑↓</kbd> move</span><span><kbd>↵</kbd> apply</span><span><kbd>esc</kbd> close</span></div>
+        </div>
       </div>
       <button class="ovnav-term" type="button" aria-label="Switch to terminal mode"><span class="term-glyph" aria-hidden="true">⌨</span>Terminal mode</button>
     </nav>

@@ -128,7 +128,6 @@ function applyTheme(name, remember = false) {
   for (const [name, value] of Object.entries(vars)) if (value) document.body.style.setProperty(name, value);
   document.documentElement.style.colorScheme = theme.light ? "light" : "dark";
   currentTheme = key(name);
-  document.querySelectorAll(".ovdot").forEach((dot) => dot.setAttribute("aria-pressed", String(dot.dataset.theme === currentTheme)));
   syncThemeBar();
   overviewArtifacts?.recolor?.();
   hero?.recolor?.();
@@ -2555,34 +2554,121 @@ ovBack?.addEventListener("click", () => {
 });
 
 function syncThemeBar() {
-  const bar = document.querySelector(".ovtheme-bar");
-  const knob = bar?.querySelector(".ovtheme-knob");
-  const active = bar?.querySelector('.ovdot[aria-pressed="true"]');
-  if (!bar || !knob || !active || !active.offsetWidth) return;
-  const x = active.offsetLeft - 6;
-  knob.style.width = `${active.offsetWidth + 12}px`;
-  knob.style.transform = `translate(${x}px, -50%)`;
+  const palette = (content.palettes || []).find((item) => key(item.name) === currentTheme);
+  const label = document.querySelector("#ovthemeLabel");
+  const swatch = document.querySelector("#ovthemeSwatch");
+  const btn = document.querySelector("#ovthemeBtn");
+  if (label) label.textContent = currentTheme || "theme";
+  if (swatch && palette) {
+    swatch.style.background = palette.accent;
+    swatch.style.boxShadow = `0 0 12px ${palette.accent}99`;
+  }
+  if (btn && palette) btn.title = `Theme: ${palette.name} — click to change`;
+  document.querySelectorAll(".ovtheme-item").forEach((item) => {
+    const on = item.dataset.theme === currentTheme;
+    item.classList.toggle("is-on", on);
+    item.setAttribute("aria-selected", String(on));
+  });
 }
 
 // Normal-mode navbar: section links scroll, dots recolor, button opens the terminal.
 function setupOverviewNav() {
   const nav = document.querySelector(".ovnav");
   if (!nav) return;
-  const dotsHost = nav.querySelector(".ovdots");
-  if (dotsHost) {
+  const themeWrap = nav.querySelector(".ovtheme");
+  const themeBtn = themeWrap?.querySelector(".ovtheme-btn");
+  const themeMenu = themeWrap?.querySelector(".ovtheme-menu");
+  const themeList = themeWrap?.querySelector(".ovtheme-list");
+  if (themeWrap && themeBtn && themeMenu && themeList) {
     for (const palette of content.palettes || []) {
-      const dot = make("button", "ovdot");
-      dot.type = "button";
-      dot.dataset.theme = key(palette.name);
-      dot.style.background = palette.accent;
-      dot.title = palette.name;
-      dot.setAttribute("aria-label", `${palette.name} theme`);
-      dot.setAttribute("aria-pressed", String(key(palette.name) === currentTheme));
-      dot.addEventListener("click", () => applyTheme(palette.name, true));
-      dotsHost.append(dot);
+      const item = make("button", "ovtheme-item");
+      item.type = "button";
+      item.dataset.theme = key(palette.name);
+      item.setAttribute("role", "option");
+      item.setAttribute("aria-selected", "false");
+      const sw = make("span", "ovtheme-swatch");
+      sw.style.background = palette.accent;
+      sw.style.boxShadow = `0 0 10px ${palette.accent}80`;
+      const txt = make("span", "ovtheme-text");
+      txt.append(make("b", "ovtheme-name", palette.name), make("span", "ovtheme-desc", palette.description || ""));
+      item.append(sw, txt, make("span", "ovtheme-tick", "✓"));
+      item.addEventListener("click", () => {
+        applyTheme(palette.name, true);
+        closeThemeMenu(true);
+      });
+      themeList.append(item);
     }
+    const items = () => [...themeList.querySelectorAll(".ovtheme-item")];
+    const closeThemeMenu = (focusBtn = false) => {
+      if (!themeWrap.classList.contains("is-open")) return;
+      themeWrap.classList.remove("is-open");
+      themeBtn.setAttribute("aria-expanded", "false");
+      clearTimeout(themeMenu._t);
+      themeMenu._t = setTimeout(() => {
+        if (!themeWrap.classList.contains("is-open")) themeMenu.hidden = true;
+      }, 190);
+      if (focusBtn) themeBtn.focus({ preventScroll: true });
+    };
+    const openThemeMenu = (focusCurrent = false) => {
+      clearTimeout(themeMenu._t);
+      themeMenu.hidden = false;
+      requestAnimationFrame(() => themeWrap.classList.add("is-open"));
+      themeBtn.setAttribute("aria-expanded", "true");
+      if (focusCurrent) {
+        const on = themeList.querySelector(".ovtheme-item.is-on") || items()[0];
+        on?.focus({ preventScroll: true });
+      }
+    };
+    themeBtn.addEventListener("click", () => {
+      if (themeWrap.classList.contains("is-open")) closeThemeMenu();
+      else openThemeMenu();
+    });
+    themeBtn.addEventListener("keydown", (event) => {
+      if ((event.key === "ArrowDown" || event.key === "ArrowUp") && !themeWrap.classList.contains("is-open")) {
+        event.preventDefault();
+        openThemeMenu(true);
+      }
+    });
+    themeWrap.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && themeWrap.classList.contains("is-open")) {
+        event.preventDefault();
+        closeThemeMenu(true);
+      }
+    });
+    themeMenu.addEventListener("keydown", (event) => {
+      const list = items();
+      const at = list.indexOf(document.activeElement);
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeThemeMenu(true);
+      } else if (event.key === "ArrowDown") {
+        event.preventDefault();
+        list[(at + 1 + list.length) % list.length]?.focus();
+      } else if (event.key === "ArrowUp") {
+        event.preventDefault();
+        list[(at - 1 + list.length) % list.length]?.focus();
+      } else if (event.key === "Home") {
+        event.preventDefault();
+        list[0]?.focus();
+      } else if (event.key === "End") {
+        event.preventDefault();
+        list[list.length - 1]?.focus();
+      } else if (event.key === "Enter" && at >= 0) {
+        event.preventDefault();
+        list[at].click();
+      } else if (event.key === "Tab") {
+        closeThemeMenu();
+      }
+    });
+    document.addEventListener("pointerdown", (event) => {
+      if (themeWrap.classList.contains("is-open") && !themeWrap.contains(event.target)) closeThemeMenu();
+    });
+    themeWrap.addEventListener("focusout", () => {
+      setTimeout(() => {
+        if (!themeWrap.contains(document.activeElement)) closeThemeMenu();
+      }, 10);
+    });
     syncThemeBar();
-    window.addEventListener("resize", syncThemeBar, { passive: true });
   }
   nav.querySelector(".ovnav-term")?.addEventListener("click", () => {
     const aboutEntry = entries.find((entry) => entry.kind === "about");
