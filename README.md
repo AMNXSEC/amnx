@@ -51,6 +51,7 @@ Home is a compact overview (hero + teasers); every navbar item opens its own ful
 - **Analytics (optional, free)**: set `analytics.goatcounter` in `portfolio.config.json` to your GoatCounter site code (e.g. `amnxsec`); the build injects the cookieless script into both HTML shells.
 - **Motion**: page fade/slide, scroll-reveal, typewriter kicker, tab chip cascade + tesseract pulse, nav underline draw, scroll progress, hover CRT flicker, pointer spotlight cards — all disabled under `prefers-reduced-motion`.
 - **Contrast**: `--dim` colors tuned to ≥5:1 on all 9 themes.
+- **Performance**: the terminal engine (`watch/worm/wheel/terminal/lightbox/xray/archive`) is lazy-loaded with dynamic `import()` only when terminal mode opens — the overview/pages load just `editor.js + bar + tip + blog + markdown + artifacts`.
 - **Deploy reliability**: `pages.yml` retries the deploy step once on transient GitHub Pages failures.
 
 ## Run locally
