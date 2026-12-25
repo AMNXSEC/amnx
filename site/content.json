@@ -1,6 +1,6 @@
 {
  "owner": "AMNXSEC",
- "fetchedAt": "2026-12-25T05:50:16.079Z",
+ "fetchedAt": "2026-12-25T06:53:30.330Z",
  "about": {
   "repo": "AMNXSEC",
   "lines": [
@@ -512,7 +512,7 @@
   "posts": [
    {
     "slug": "authentication-testing-sessions-tokens-mfa",
-    "title": "Authentication Testing: Sessions, Tokens and MFA",
+    "title": "Authentication Testing: Sessions, Tokens and",
     "date": "2026-12-22",
     "tags": [
      "authentication",
