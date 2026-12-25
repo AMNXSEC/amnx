@@ -1,15 +1,16 @@
 ---
-title: "Authentication Testing: Sessions, Tokens and MFA"
+title: 'Authentication Testing: Sessions, Tokens and'
 date: 2026-12-22
 tags:
-  - "authentication"
-  - "sessions"
-  - "jwt"
-  - "mfa"
-  - "bug-bounty"
-excerpt: "A practical map of authentication testing: login, password reset, MFA, sessions, JWT and OAuth, with the evidence each bug needs."
+  - authentication
+  - sessions
+  - jwt
+  - mfa
+  - bug-bounty
+excerpt: 'A practical map of authentication testing: login, password reset, MFA, sessions, JWT and OAuth, with the evidence each bug needs.'
 updated: 2026-12-22T10:00:00.000Z
 ---
+
 Authentication bugs sit at the front door of every application. Most of them are not exotic. A reset token that never expires, an MFA step that can be skipped, a session that keeps working after logout: small gaps with large impact.
 
 This note gives a test order that works for web apps, APIs and mobile backends. Use two accounts, stay in scope, and stop at the first proof.
