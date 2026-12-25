@@ -2778,6 +2778,29 @@ html.rm-open body {
   border-top: 1px solid var(--line);
   padding-top: 14px;
 }
+.ov-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  color: var(--accent);
+  font: 700 12px/1 "Plex Mono", monospace;
+  letter-spacing: 0.1em;
+  text-transform: lowercase;
+}
+.ov-nav-btn:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 7px;
+}
+.ov-nav-btn[hidden] {
+  display: none;
+}
 @media (prefers-reduced-motion: reduce) {
   .ov-card {
     transition: none;

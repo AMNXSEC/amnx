@@ -23,6 +23,7 @@ const narrow = matchMedia("(max-width: 700px)");
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const editor = $(".editor");
+const ovBack = $("#ovBack");
 const wheelHost = $(".wheel");
 const buffer = $(".buffer");
 const winbar = $(".winbar");
@@ -916,6 +917,7 @@ function open(entry, force = false) {
   buffer.dataset.kind = entry.kind;
   watch?.setText(textOf(entry));
   bar.setView(barView(entry));
+  if (ovBack) ovBack.hidden = entry.kind === "overview";
   if (entry.kind === "project") {
     const project = entry.data;
     winbar.textContent = `zsh — ${project.section === "work" ? "~/work" : "~/hunt"}/${project.repo}`;
@@ -1022,6 +1024,11 @@ const queueFit = () => {
 window.addEventListener("resize", queueFit);
 
 tabline.addEventListener("click", () => (editor.classList.contains("is-tree-open") ? closeDrawer() : openDrawer()));
+
+ovBack?.addEventListener("click", () => {
+  const overview = entries.find((entry) => entry.kind === "overview");
+  if (overview) goTo(overview);
+});
 
 function findEntry(name) {
   const wanted = key(name.replace(/\/README\.md$/i, "").replace(/^~\/hunt\/?/, ""));
