@@ -1545,9 +1545,8 @@ function youtubeChannelCard(compact = false) {
     stats.append(cell);
   };
   addStat(count(info?.subscribers), "Subscribers");
-  addStat(count(info?.views), "Views");
+  addStat(count(info?.views), compact ? "Views" : "Lifetime views");
   addStat(count(info?.videos), "Videos");
-  if (!compact) addStat(info?.joined || "", "Joined");
   main.append(stats);
   card.append(avatar, main);
   if (subscribeUrl) {
