@@ -3,7 +3,6 @@ import { createWatch } from "./watch.js";
 import { createBar } from "./bar.js";
 import { createWheel } from "./wheel.js";
 import { createTerminal } from "./terminal.js";
-import { createBlueprint } from "./blueprint.js";
 import { createTips } from "./tip.js";
 import { createLightbox, zoomButton } from "./lightbox.js";
 import { createBlog } from "./blog.js";
@@ -320,33 +319,36 @@ function calendarBlock() {
 }
 
 function aboutSpec() {
+  // Clean, minimal whoami: short intro + slim profile facts + links.
+  // No chart/hero — terminal mode stays light and to the point.
+  const hacker = snapshot.hacker || {};
+  const work0 = (content.work || [])[0];
+  const role = work0 ? `${work0.title} · ${work0.org}` : "Security Researcher";
+  const intro = about.bio[0] || "";
+  const tagline = about.bio[1] || "";
+  const handle = String(hacker.handle || about.name || "").replace(/^@/, "");
+  const name = about.name || "AMNX";
   return {
     cwd: "~",
     branch: null,
-    hero: (host) =>
-      createBlueprint(host, {
-        points: snapshot.contributions.total,
-        from: snapshot.contributions.from,
-        to: snapshot.contributions.to,
-        owner: about.name,
-        family: false,
-      }),
     blocks: [
       {
         cmd: "whoami",
         out: [
-          ...about.bio.map((line) => ({ segments: [line], className: "t-dim" })),
+          { segments: [[name, "t-key"], ["  ·  ", "t-dim"], [role, "t-post-tags"]] },
+          ...(intro ? [{ segments: [["", ""]] }, { segments: [[intro, "t-dim"]] }] : []),
+          ...(tagline ? [{ segments: [[tagline, "md-code"]], className: "t-dim" }] : []),
         ],
       },
       {
-        cmd: `dossier ${snapshot.hacker.handle}`,
+        cmd: `dossier ${handle}`,
         out: [
-          { segments: [[pad("handle"), "t-key"], snapshot.hacker.handle, ["  · " + snapshot.hacker.bio, "t-dim"]] },
-          ...(snapshot.handles ? [{ segments: [[pad("platforms"), "t-key"], Object.entries(snapshot.handles).map(([name, value]) => `${name} @${value}`).join(" · ")] }] : []),
-          fact("reputation", snapshot.hacker.reputation, [["  hackerone", "t-dim"]]),
-          { segments: [[pad("member"), "t-key"], snapshot.hacker.memberSince, ["  hackerone account", "t-dim"]] },
-          fact("commits", snapshot.contributions.total, [[`  ${snapshot.contributions.from} → ${snapshot.contributions.to}`, "t-dim"]]),
-          fact("repos", snapshot.stars.repositoryCount, [["  github · " + fmt(snapshot.stars.total) + " stars", "t-dim"]]),
+          { segments: [[pad("handle"), "t-key"], `@${handle}`, ...(hacker.bio ? [["  · " + hacker.bio, "t-dim"]] : [])] },
+          ...(snapshot.handles ? [{ segments: [[pad("platforms") + " ", "t-key"], Object.entries(snapshot.handles).map(([site, value]) => `${site} @${value}`).join(" · ")] }] : []),
+          fact("reputation", hacker.reputation, [["  hackerone", "t-dim"]]),
+          { segments: [[pad("member"), "t-key"], hacker.memberSince || "—", ["  hackerone account", "t-dim"]] },
+          fact("commits", snapshot.contributions?.total, [[`  ${snapshot.contributions?.from || ""} → ${snapshot.contributions?.to || ""}`, "t-dim"]]),
+          fact("repos", snapshot.stars?.repositoryCount, [["  github · " + fmt(snapshot.stars?.total || 0) + " stars", "t-dim"]]),
         ],
       },
       { cmd: "ls links/", out: [{ segments: about.links.flatMap((link, k) => [...(k ? ["   "] : []), [link.name, "", link.url]]) }] },

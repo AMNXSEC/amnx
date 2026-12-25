@@ -1,12 +1,12 @@
 {
  "owner": "AMNXSEC",
- "fetchedAt": "2026-12-25T08:40:19.613Z",
+ "fetchedAt": "2026-12-25T09:10:12.038Z",
  "about": {
   "repo": "AMNXSEC",
   "lines": [
    "# AMNX",
    "",
-   "Recon-first AppSec researcher focused on web and API trust boundaries, authorization flaws, and automation that makes security testing repeatable.",
+   "Web & API security researcher. I hunt access-control, auth and trust-boundary flaws — and build recon tooling that makes testing repeatable.",
    "",
    "Noise is cheap. Signal takes work.",
    "",

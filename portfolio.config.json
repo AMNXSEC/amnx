@@ -9,7 +9,7 @@
     "storagePrefix": "amnx"
   },
   "about": {
-    "bio": "Recon-first AppSec researcher focused on web and API trust boundaries, authorization flaws, and automation that makes security testing repeatable.",
+    "bio": "Web & API security researcher. I hunt access-control, auth and trust-boundary flaws — and build recon tooling that makes testing repeatable.",
     "extra": "Noise is cheap. Signal takes work."
   },
   "links": [
