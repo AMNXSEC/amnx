@@ -386,18 +386,22 @@ function stackSpec() {
       ],
     };
   });
-  const toolObjs = [...(stack.tools || []), ...(stack.ai || [])];
-  const cols = narrow.matches ? 2 : 3;
-  const colW = Math.min(14, Math.max(0, ...toolObjs.map((t) => t.name.length)) + 2);
+  const groups = arsenalToolGroups();
+  const toolObjs = groups.flatMap((group) => group.tools);
   const toolRows = [];
-  for (let k = 0; k < toolObjs.length; k += cols) {
-    toolRows.push({
-      segments: toolObjs.slice(k, k + cols).flatMap((tool, j) => [
-        ...(j ? ["   "] : []),
-        ...(tool.icon ? [{ icon: tool.icon, letter: tool.name }, " "] : [["▸ ", "t-key"]]),
-        [tool.name.padEnd(colW), "md-code"],
-      ]),
-    });
+  const cols = narrow.matches ? 2 : 3;
+  const colW = Math.min(14, Math.max(0, ...toolObjs.map((tool) => tool.name.length)) + 2);
+  for (const group of groups) {
+    toolRows.push({ segments: [["▹ ", "t-key"], [group.name, "t-key"]] });
+    for (let k = 0; k < group.tools.length; k += cols) {
+      toolRows.push({
+        segments: group.tools.slice(k, k + cols).flatMap((tool, j) => [
+          ...(j ? ["   "] : []),
+          ...(tool.icon ? [{ icon: tool.icon, letter: tool.name }, " "] : [["▸ ", "t-key"]]),
+          [tool.name.padEnd(colW), "md-code"],
+        ]),
+      });
+    }
   }
   return {
     cwd: "~",
@@ -729,6 +733,7 @@ function iconSvg(icon, className = "") {
   const path = document.createElementNS(NS, "path");
   path.setAttribute("d", icon.path);
   path.setAttribute("fill", "currentColor");
+  if (icon.eo) path.setAttribute("fill-rule", "evenodd");
   svg.append(path);
   return svg;
 }
@@ -741,6 +746,23 @@ const arsenalFrameworks = () =>
       : [];
 
 const arsenalSkillCount = () => arsenalFrameworks().reduce((n, fw) => n + (fw.items?.length || 0), 0);
+
+const arsenalToolGroups = () => {
+  const all = [...(stack?.tools || []), ...(stack?.ai || [])];
+  const find = (name) => all.find((tool) => tool.name === name) || { name };
+  if (Array.isArray(stack?.toolGroups) && stack.toolGroups.length) {
+    return stack.toolGroups.map((group) => ({ name: group.name || "Tools", tools: (group.tools || []).map(find) }));
+  }
+  return all.length ? [{ name: "Tools", tools: all }] : [];
+};
+
+function toolChip(tool) {
+  const chip = make("span", "ars-tool");
+  const toolIcon = iconSvg(tool.icon, "ars-tool-icon");
+  if (toolIcon) chip.append(toolIcon);
+  chip.append(make("span", "", tool.name));
+  return chip;
+}
 
 function buildArsenalBoard() {
   const board = make("div", "ars-board");
@@ -768,20 +790,23 @@ function buildArsenalBoard() {
   }
   langCol.append(langList);
 
-  const toolCol = make("div", "ars-col");
-  toolCol.append(make("h3", "ars-h", "tools"));
-  const toolList = make("div", "ars-tools");
-  for (const tool of [...(stack?.tools || []), ...(stack?.ai || [])]) {
-    const chip = make("span", "ars-tool");
-    const toolIcon = iconSvg(tool.icon, "ars-tool-icon");
-    if (toolIcon) chip.append(toolIcon);
-    chip.append(make("span", "", tool.name));
-    toolList.append(chip);
-  }
-  toolCol.append(toolList);
-
+  const tessCol = make("div", "ars-col is-tess");
   const tess = make("canvas", "ov-art ov-tess");
   tess.setAttribute("aria-hidden", "true");
+  tessCol.append(tess);
+
+  const toolCol = make("div", "ars-col is-wide is-tools");
+  toolCol.append(make("h3", "ars-h", "tools"));
+  const tGroups = make("div", "ars-tgroups");
+  for (const group of arsenalToolGroups()) {
+    const box = make("div", "ars-tgroup");
+    box.append(make("h4", "ars-tgroup-name", group.name));
+    const list = make("div", "ars-tools");
+    for (const tool of group.tools) list.append(toolChip(tool));
+    box.append(list);
+    tGroups.append(box);
+  }
+  toolCol.append(tGroups);
 
   const fwCol = make("div", "ars-col is-skills");
   fwCol.append(make("h3", "ars-h", "frameworks & domains"));
@@ -797,7 +822,7 @@ function buildArsenalBoard() {
   }
   fwCol.append(fwGrid);
 
-  board.append(langCol, toolCol, tess, fwCol);
+  board.append(langCol, tessCol, toolCol, fwCol);
   return board;
 }
 
@@ -1012,9 +1037,11 @@ function buildOverview(host) {
     for (const fw of frameworks) fwWrap.append(make("span", "ov-chip", fw.title));
     if (fwWrap.childNodes.length) teaser.append(fwWrap);
     const langs = (stack.languages || []).map((lang) => lang.name).join(" · ");
-    const tools = (stack.tools || []).map((tool) => tool.name).join(" · ");
+    const groups = arsenalToolGroups();
+    const toolCount = groups.reduce((n, group) => n + group.tools.length, 0);
+    const tools = groups.map((group) => `${group.name} (${group.tools.length})`).join(" · ");
     if (langs) teaser.append(make("p", "ov-teaser-meta", `Languages — ${langs}`));
-    if (tools) teaser.append(make("p", "ov-teaser-meta", `Tools — ${tools}`));
+    if (tools) teaser.append(make("p", "ov-teaser-meta", `Tools — ${tools} · ${toolCount} total`));
     const more = make("a", "ov-more", "Explore arsenal →");
     more.href = "#arsenal/";
     teaser.append(more);

@@ -65,6 +65,7 @@ function glyph(icon, letter) {
   if (icon.credit) svg.dataset.tip = icon.credit;
   const path = document.createElementNS(SVG, "path");
   path.setAttribute("d", icon.path);
+  if (icon.eo) path.setAttribute("fill-rule", "evenodd");
   svg.append(path);
   return svg;
 }
