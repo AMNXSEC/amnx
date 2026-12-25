@@ -11,7 +11,7 @@ Live: **https://amnxsec.github.io/amnx/**
 Home is a compact overview (hero + teasers); every navbar item opens its own full page: `#about/`, `#work/`, `#blog/`, `#content/`, `#courses/`, `#arsenal/`, `#contact/`. Terminal mode stays one click away.
 
 - **intro** — code wall landing page with 9 themes (`:theme`).
-- **about** — story, focus areas, research interests, links and a HackerOne dossier.
+- **about** — story, focus areas, research interests, roles, links and portrait (x.com/amnxsec).
 - **hunt** — projects and workflow shots.
 - **work/** — Roxy and Roxy-AI workflow notes.
 - **arsenal/** — curated languages, tools, and skills.

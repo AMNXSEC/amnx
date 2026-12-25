@@ -3790,3 +3790,48 @@ body.is-normal .ov-host {
 .ov-nohit[hidden] {
   display: none;
 }
+
+/* ---- Profile photo (from x.com/amnxsec) ---- */
+.ov-avatar {
+  display: block;
+  width: 56px;
+  height: 56px;
+  flex: 0 0 auto;
+  object-fit: cover;
+  object-position: 50% 22%;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  background: #100b0c;
+  box-shadow: 0 0 24px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.pg-profile {
+  gap: 12px;
+  justify-items: start;
+  align-content: start;
+}
+.pg-avatar {
+  display: block;
+  width: 112px;
+  height: 112px;
+  object-fit: cover;
+  object-position: 50% 22%;
+  border-radius: 20px;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  background: #100b0c;
+  box-shadow: 0 0 34px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.pg-who {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pg-who-name {
+  color: var(--ink);
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.pg-who-role {
+  color: var(--accent);
+  font-size: 12px;
+}

@@ -334,14 +334,12 @@ function calendarBlock() {
 }
 
 function aboutSpec() {
-  // Clean, minimal whoami: short intro + slim profile facts + links.
-  // No chart/hero — terminal mode stays light and to the point.
-  const hacker = snapshot.hacker || {};
+  // Clean, minimal whoami: short intro, links and research areas.
+  // No chart, no dossier — terminal mode stays light and to the point.
   const work0 = (content.work || [])[0];
   const role = work0 ? `${work0.title} · ${work0.org}` : "Security Researcher";
   const intro = about.bio[0] || "";
   const tagline = about.bio[1] || "";
-  const handle = String(hacker.handle || about.name || "").replace(/^@/, "");
   const name = about.name || "AMNX";
   return {
     cwd: "~",
@@ -353,17 +351,6 @@ function aboutSpec() {
           { segments: [[name, "t-key"], ["  ·  ", "t-dim"], [role, "t-post-tags"]] },
           ...(intro ? [{ segments: [["", ""]] }, { segments: [[intro, "t-dim"]] }] : []),
           ...(tagline ? [{ segments: [[tagline, "md-code"]], className: "t-dim" }] : []),
-        ],
-      },
-      {
-        cmd: `dossier ${handle}`,
-        out: [
-          { segments: [[pad("handle"), "t-key"], `@${handle}`, ...(hacker.bio ? [["  · " + hacker.bio, "t-dim"]] : [])] },
-          ...(snapshot.handles ? [{ segments: [[pad("platforms") + " ", "t-key"], Object.entries(snapshot.handles).map(([site, value]) => `${site} @${value}`).join(" · ")] }] : []),
-          fact("reputation", hacker.reputation, [["  hackerone", "t-dim"]]),
-          { segments: [[pad("member"), "t-key"], hacker.memberSince || "—", ["  hackerone account", "t-dim"]] },
-          fact("commits", snapshot.contributions?.total, [[`  ${snapshot.contributions?.from || ""} → ${snapshot.contributions?.to || ""}`, "t-dim"]]),
-          fact("repos", snapshot.stars?.repositoryCount, [["  github · " + fmt(snapshot.stars?.total || 0) + " stars", "t-dim"]]),
         ],
       },
       { cmd: "ls links/", out: [{ segments: about.links.flatMap((link, k) => [...(k ? ["   "] : []), [link.name, "", link.url]]) }] },
@@ -852,9 +839,13 @@ function buildOverview(host) {
   const profileCard = make("aside", "ov-pcard");
   profileCard.setAttribute("aria-label", "Profile");
   const cardHead = make("div", "ov-pcard-head");
-  const skull = make("canvas", "ov-art ov-skull");
-  skull.setAttribute("aria-hidden", "true");
-  cardHead.append(skull);
+  const avatar = make("img", "ov-avatar");
+  avatar.src = "assets/avatar.jpg";
+  avatar.alt = `${about.name} portrait`;
+  avatar.width = 56;
+  avatar.height = 56;
+  avatar.decoding = "async";
+  cardHead.append(avatar);
   const cardName = make("div");
   cardName.append(make("h2", "ov-pcard-name", about.name));
   if (work0) cardName.append(make("p", "ov-pcard-role", `${work0.title} · ${work0.org}`));
@@ -1106,30 +1097,26 @@ function renderPage(entry, host) {
     }
     layout.append(main);
 
-    const hacker = snapshot.hacker || {};
     const side = make("aside", "pg-side");
-    const factsCard = make("div", "pg-card");
+    const profileBox = make("div", "pg-card pg-profile");
+    const portrait = make("img", "pg-avatar");
+    portrait.src = "assets/avatar.jpg";
+    portrait.alt = `${about.name} portrait`;
+    portrait.width = 112;
+    portrait.height = 112;
+    portrait.decoding = "async";
+    profileBox.append(portrait);
+    const who = make("div", "pg-who");
+    who.append(make("span", "pg-who-name", about.name));
+    if (work0) who.append(make("span", "pg-who-role", `${work0.title} · ${work0.org}`));
+    profileBox.append(who);
     if (about.roles?.length) {
       const roles = make("div", "ov-focus pg-roles");
       for (const role of about.roles) roles.append(make("span", "ov-chip", role));
-      factsCard.append(roles);
+      profileBox.append(roles);
     }
-    factsCard.append(make("h3", "ars-h", "dossier"));
-    const facts = make("ul", "pg-facts");
-    const addFact = (k, v, extra = "") => {
-      const li = make("li", "pg-fact");
-      li.append(make("span", "pg-fact-k", k), make("span", "pg-fact-v", v));
-      if (extra) li.append(make("span", "pg-fact-x", extra));
-      facts.append(li);
-    };
-    if (hacker.handle) addFact("handle", `@${hacker.handle}`, hacker.bio || "");
-    if (snapshot.handles) addFact("platforms", Object.entries(snapshot.handles).map(([site, value]) => `${site} @${value}`).join(" · "));
-    if (hacker.reputation != null) addFact("reputation", fmt(hacker.reputation), "HackerOne");
-    if (hacker.memberSince) addFact("member since", hacker.memberSince);
-    if (snapshot.contributions) addFact("commits", fmt(snapshot.contributions.total), `${snapshot.contributions.from} → ${snapshot.contributions.to}`);
-    if (snapshot.stars) addFact("github", `${snapshot.stars.repositoryCount} repos`, `${fmt(snapshot.stars.total)} stars`);
-    factsCard.append(facts, socialIconRow());
-    side.append(factsCard);
+    profileBox.append(socialIconRow());
+    side.append(profileBox);
     layout.append(side);
     root.append(layout);
   } else if (kind === "page-work") {
@@ -1300,6 +1287,7 @@ function barView(entry) {
     const show = (value) => (value == null ? "—" : fmt(value));
     return [["STARS", show(p.stars)], ["FORKS", show(p.forks)], ["WATCH", show(p.watchers)]];
   }
+  if (entry.kind === "about") return [["ROLES", String((about.roles || []).length)], ["RESEARCH", String((content.research || []).length)]];
   if (entry.kind === "themes") return [["THEMES", String(themes.length)], ["BUILT-IN", String(themes.filter((theme) => theme.included).length)]];
   if (entry.kind === "work") return [["ROLES", String((content.work || []).filter((item) => item.kind !== "talk").length)], ["PROJECTS", String(workProjects.length)]];
   if (entry.kind === "talks") return [["TALKS", String((content.talks || []).length)]];
