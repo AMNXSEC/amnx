@@ -49,3 +49,62 @@ collections:
         name: body
         widget: markdown
         required: false
+  - name: courses
+    label: Courses
+    label_singular: Course
+    folder: courses
+    create: true
+    slug: "{{slug}}"
+    summary: "{{title}} · {{platform}}"
+    format: frontmatter
+    fields:
+      - label: Title
+        name: title
+        widget: string
+      - label: Platform
+        name: platform
+        widget: string
+        required: false
+        hint: YouTube · Udemy · Gumroad · …
+      - label: Link
+        name: url
+        widget: string
+        required: false
+        hint: Leave empty to show a "Coming soon" card
+      - label: Price
+        name: price
+        widget: select
+        options: [Free, Paid]
+        default: Free
+        required: false
+      - label: Level
+        name: level
+        widget: select
+        options: [Beginner, Intermediate, Advanced]
+        default: Beginner
+        required: false
+      - label: Status
+        name: status
+        widget: select
+        options: [available, coming-soon]
+        default: available
+        required: false
+      - label: Order
+        name: order
+        widget: number
+        value_type: int
+        default: 1
+        required: false
+      - label: Description
+        name: description
+        widget: text
+        required: false
+      - label: Cover
+        name: cover
+        widget: image
+        required: false
+        hint: Optional — leave empty to auto-generate a cover
+      - label: Details
+        name: body
+        widget: markdown
+        required: false

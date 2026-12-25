@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-label="Web App Recon: From Subdomains to Attack Surface cover">
+<defs>
+<radialGradient id="glow" cx="82%" cy="18%" r="70%"><stop offset="0" stop-color="#00ff9d" stop-opacity=".22"/><stop offset=".55" stop-color="#00ff9d" stop-opacity="0"/></radialGradient>
+<linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050806" stop-opacity=".1"/><stop offset="1" stop-color="#050806" stop-opacity=".92"/></linearGradient>
+<pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#c9f2d9" stroke-opacity=".055"/></pattern>
+<pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="1" fill="#000" fill-opacity=".22"/></pattern>
+</defs>
+<rect width="800" height="450" fill="#050806"/>
+<rect width="800" height="450" fill="#0a120c"/>
+<rect width="800" height="450" fill="url(#glow)"/>
+<rect width="800" height="450" fill="url(#grid)"/>
+<rect width="800" height="450" fill="url(#shade)"/>
+<text x="640" y="392" font-family="'IBM Plex Mono','DejaVu Sans Mono',monospace" font-size="230" font-weight="700" fill="none" stroke="#00ff9d" stroke-opacity=".16" text-anchor="end">01</text>
+<rect x="64" y="44" width="91.5" height="32" rx="16" fill="none" stroke="#00ff9d" stroke-opacity=".65"/>
+<text x="109.75" y="65" text-anchor="middle" font-family="'IBM Plex Mono','DejaVu Sans Mono',monospace" font-size="13" letter-spacing="1.6" fill="#00ff9d">YOUTUBE</text>
+<text x="736" y="65" text-anchor="end" font-family="'IBM Plex Mono','DejaVu Sans Mono',monospace" font-size="12" letter-spacing="2" fill="#6f9a86">AMNX // COURSES</text>
+<rect x="64" y="122" width="96" height="96" rx="22" fill="#00ff9d" fill-opacity=".07" stroke="#00ff9d" stroke-opacity=".55"/>
+<g transform="translate(82 140) scale(2.5)" fill="none" stroke="#00ff9d" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/><path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5"/></g>
+<text x="64" y="330" font-family="'IBM Plex Mono','DejaVu Sans Mono',monospace" font-size="34" font-weight="700" fill="#e8fff3" letter-spacing="-.5"><tspan x="64" dy="0">Web App Recon: From Subdomains to</tspan><tspan x="64" dy="39">Attack Surface</tspan></text>
+<rect x="64" y="372" width="672" height="1.5" fill="#00ff9d" fill-opacity=".28"/>
+<text x="64" y="404" font-family="'IBM Plex Mono','DejaVu Sans Mono',monospace" font-size="13" letter-spacing="1.8" fill="#00ff9d">FREE  ·  BEGINNER</text>
+<circle cx="736" cy="400" r="5" fill="#00ff9d"/>
+<rect width="800" height="450" fill="url(#scan)"/>
+<rect x=".75" y=".75" width="798.5" height="448.5" fill="none" stroke="#c9f2d9" stroke-opacity=".14"/>
+</svg>

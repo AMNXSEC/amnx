@@ -2760,6 +2760,7 @@ html.rm-open body {
 }
 .ov-sec {
   margin-top: 36px;
+  scroll-margin-top: 70px;
 }
 .ov-h {
   font-size: 19px;
@@ -2876,6 +2877,45 @@ html.rm-open body {
   flex-wrap: wrap;
 }
 .ov-nohit {
+  color: var(--dim);
+}
+/* ---- Courses section ---- */
+/* auto-fill (not auto-fit) so one course stays card-sized instead of stretching */
+.ov-courses {
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+}
+.ov-course {
+  display: block;
+}
+.ov-course.is-soon {
+  cursor: default;
+}
+.ov-course-cover {
+  display: block;
+  aspect-ratio: 16 / 9;
+  margin-bottom: 14px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+  background: #050806;
+}
+.ov-course-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ov-course-meta {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.ov-chip.is-price {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.ov-go.is-soon {
   color: var(--dim);
 }
 .ov-foot {

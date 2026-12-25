@@ -411,6 +411,125 @@ try {
   for (const post of readMarkdownPosts()) bySlug.set(post.slug, post);
   blogPosts = [...bySlug.values()].sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")) || String(b.updated || "").localeCompare(String(a.updated || "")));
 }
+// ---------- 6.5. Courses (courses/*.md, editable in /admin/) ----------
+// Each course gets a generated SVG cover when no cover is set, so a course
+// can be added from the CMS with only a title — covers are drawn here.
+const escXml = (value) => String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const COVER_ACCENTS = ["#00ff9d", "#38d6ff", "#b26bff", "#ffb000", "#ff2e63", "#4c8dff"];
+
+function wrapLabel(text, maxChars) {
+  const words = String(text).split(/\s+/).filter(Boolean);
+  const lines = [];
+  let line = "";
+  for (const word of words) {
+    if (line && (line + " " + word).length > maxChars) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = (line + " " + word).trim();
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+function coverGlyph(text) {
+  const t = String(text).toLowerCase();
+  if (/recon|network|subdomain|dns|scan/.test(t)) return "recon";
+  if (/web|api|owasp|idor|auth|access|security|shield/.test(t)) return "shield";
+  if (/exploit|bug|vuln|hunt|fuzz/.test(t)) return "bug";
+  return "terminal";
+}
+
+function courseCoverSvg(course, index) {
+  const accent = COVER_ACCENTS[index % COVER_ACCENTS.length];
+  const glyph = coverGlyph(`${course.title} ${course.description}`);
+  const title = String(course.title || "Course");
+  let lines = wrapLabel(title, 24);
+  if (lines.length > 2) lines = wrapLabel(title, 33);
+  const titleSize = lines.length > 2 || title.length > 44 ? 34 : 42;
+  const platform = (course.platform || "Course").toUpperCase();
+  const meta = [course.price, course.level].filter(Boolean).map((v) => String(v).toUpperCase()).join("  ·  ");
+  const number = String(index + 1).padStart(2, "0");
+  const titleSpans = lines
+    .slice(0, 3)
+    .map((line, i) => `<tspan x="64" dy="${i === 0 ? 0 : Math.round(titleSize * 1.16)}">${escXml(line)}</tspan>`)
+    .join("");
+  const glyphs = {
+    recon: `<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/><path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5"/>`,
+    shield: `<path d="M12 2l9 4v6c0 5-4 9-9 10-5-1-9-5-9-10V6z"/><path d="M8.5 12.2l2.4 2.4 4.6-4.8"/>`,
+    bug: `<rect x="7.5" y="8" width="9" height="10" rx="4.5"/><path d="M9.5 8L7.5 4.5M14.5 8l2-3.5M7 12H3.5M17 12h3.5M7 16l-3 2M17 16l3 2M12 8v10"/>`,
+    terminal: "",
+  };
+  const glyphBody =
+    glyph === "terminal"
+      ? `<text x="112" y="185" text-anchor="middle" font-family="'IBM Plex Mono','DejaVu Sans Mono',monospace" font-size="44" font-weight="700" fill="${accent}">&gt;_</text>`
+      : `<g transform="translate(82 140) scale(2.5)" fill="none" stroke="${accent}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${glyphs[glyph]}</g>`;
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-label="${escXml(title)} cover">
+<defs>
+<radialGradient id="glow" cx="82%" cy="18%" r="70%"><stop offset="0" stop-color="${accent}" stop-opacity=".22"/><stop offset=".55" stop-color="${accent}" stop-opacity="0"/></radialGradient>
+<linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050806" stop-opacity=".1"/><stop offset="1" stop-color="#050806" stop-opacity=".92"/></linearGradient>
+<pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#c9f2d9" stroke-opacity=".055"/></pattern>
+<pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="1" fill="#000" fill-opacity=".22"/></pattern>
+</defs>
+<rect width="800" height="450" fill="#050806"/>
+<rect width="800" height="450" fill="#0a120c"/>
+<rect width="800" height="450" fill="url(#glow)"/>
+<rect width="800" height="450" fill="url(#grid)"/>
+<rect width="800" height="450" fill="url(#shade)"/>
+<text x="640" y="392" font-family="'IBM Plex Mono','DejaVu Sans Mono',monospace" font-size="230" font-weight="700" fill="none" stroke="${accent}" stroke-opacity=".16" text-anchor="end">${number}</text>
+<rect x="64" y="44" width="${18 + platform.length * 10.5}" height="32" rx="16" fill="none" stroke="${accent}" stroke-opacity=".65"/>
+<text x="${73 + (platform.length * 10.5) / 2}" y="65" text-anchor="middle" font-family="'IBM Plex Mono','DejaVu Sans Mono',monospace" font-size="13" letter-spacing="1.6" fill="${accent}">${escXml(platform)}</text>
+<text x="736" y="65" text-anchor="end" font-family="'IBM Plex Mono','DejaVu Sans Mono',monospace" font-size="12" letter-spacing="2" fill="#6f9a86">AMNX // COURSES</text>
+<rect x="64" y="122" width="96" height="96" rx="22" fill="${accent}" fill-opacity=".07" stroke="${accent}" stroke-opacity=".55"/>
+${glyphBody}
+<text x="64" y="330" font-family="'IBM Plex Mono','DejaVu Sans Mono',monospace" font-size="${titleSize}" font-weight="700" fill="#e8fff3" letter-spacing="-.5">${titleSpans}</text>
+<rect x="64" y="372" width="672" height="1.5" fill="${accent}" fill-opacity=".28"/>
+<text x="64" y="404" font-family="'IBM Plex Mono','DejaVu Sans Mono',monospace" font-size="13" letter-spacing="1.8" fill="${accent}">${escXml(meta)}</text>
+<circle cx="736" cy="400" r="5" fill="${accent}"/>
+<rect width="800" height="450" fill="url(#scan)"/>
+<rect x=".75" y=".75" width="798.5" height="448.5" fill="none" stroke="#c9f2d9" stroke-opacity=".14"/>
+</svg>
+`;
+}
+
+function readCourses() {
+  const dir = path.join(ROOT, "courses");
+  if (!fs.existsSync(dir)) return [];
+  return fs
+    .readdirSync(dir)
+    .filter((name) => name.toLowerCase().endsWith(".md"))
+    .sort()
+    .flatMap((name) => {
+      const { fm } = parseFrontmatter(read(`courses/${name}`));
+      const title = String(fm.title || "").trim();
+      if (!title) return [];
+      const order = Number(fm.order);
+      return [{
+        slug: name.replace(/\.md$/i, ""),
+        title,
+        platform: String(fm.platform || "").trim(),
+        url: String(fm.url || "").trim(),
+        price: String(fm.price || "").trim(),
+        level: String(fm.level || "").trim(),
+        status: String(fm.status || "available").trim() || "available",
+        description: String(fm.description || "").trim(),
+        cover: String(fm.cover || "").trim(),
+        order: Number.isFinite(order) ? order : 99,
+      }];
+    })
+    .sort((a, b) => a.order - b.order || a.title.localeCompare(b.title));
+}
+
+const courses = readCourses().map((course, index) => {
+  // Generated cover (when none uploaded via CMS). Always refreshed at build.
+  const autoCover = `assets/courses/${course.slug}.svg`;
+  write(`site/${autoCover}`, courseCoverSvg(course, index));
+  const custom = course.cover && !/^https?:\/\//i.test(course.cover) ? course.cover.replace(/^(?:\.\.\/)+/, "") : "";
+  return { ...course, cover: custom || autoCover };
+});
+
 const themeThumbs = Object.fromEntries(themes.map((t) => [t.slug, `assets/themes/${t.slug}.svg`]));
 write("site/content.json", {
   owner: OWNER,
@@ -423,6 +542,7 @@ write("site/content.json", {
   work: CONFIG.work || [],
   talks: CONFIG.talks || [],
   content: CONFIG.content || { channel: "", items: [] },
+  courses,
   links: CONFIG.links || [],
   blog: { publish: CONFIG.blog?.publish || {}, posts: blogPosts },
 });

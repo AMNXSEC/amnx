@@ -1,6 +1,6 @@
 {
  "owner": "AMNXSEC",
- "fetchedAt": "2026-12-25T06:53:30.330Z",
+ "fetchedAt": "2026-12-25T08:40:19.613Z",
  "about": {
   "repo": "AMNXSEC",
   "lines": [
@@ -485,6 +485,20 @@
    }
   ]
  },
+ "courses": [
+  {
+   "slug": "recon-from-subdomains-to-attack-surface",
+   "title": "Web App Recon: From Subdomains to Attack Surface",
+   "platform": "YouTube",
+   "url": "",
+   "price": "Free",
+   "level": "Beginner",
+   "status": "coming-soon",
+   "description": "The phased recon workflow behind Roxy — subdomains, DNS, HTTP, URLs, JavaScript and takeover checks — turned into a step-by-step course.",
+   "cover": "assets/courses/recon-from-subdomains-to-attack-surface.svg",
+   "order": 1
+  }
+ ],
  "links": [
   {
    "label": "HackerOne",

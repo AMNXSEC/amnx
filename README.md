@@ -15,6 +15,7 @@ Live: **https://amnxsec.github.io/amnx/**
 - **arsenal/** — curated languages, tools, and skills.
 - **content/** — YouTube shorts and videos.
 - **blog/** — posts as markdown files in `blog/posts/`, with a read-only reader view. Writing happens in the Sveltia CMS admin panel at `/admin/` (see below).
+- **courses/** — courses as markdown files in `courses/`. Add/edit them in `/admin/` → **Courses**; a cover is auto-generated when none is uploaded.
 - **themes/** — theme picker.
 
 ## Profile
@@ -71,6 +72,10 @@ One-time setup (~10 minutes, needs your Cloudflare + GitHub logins — the panel
 
 You can also write posts by hand: create a markdown file in `blog/posts/` using an existing post as the template, then publish as usual.
 
+### Courses
+
+Courses are one markdown file per course in `courses/<slug>.md`. In `/admin/` open **Courses → New**: title, platform (YouTube, Udemy, Gumroad…), link (leave empty for a "Coming soon" card), price (Free/Paid), level, status, order, description and an optional cover upload. If you don't upload a cover, `scripts/build-data.mjs` draws one automatically at `site/assets/courses/<slug>.svg` (hacker-style card in the site theme). Sections and the **courses** nav link hide themselves while there are no courses. Publish from the CMS — the Pages workflow rebuilds `site/content.json` and the course appears live in about a minute.
+
 ## Project structure
 
 | Path | Purpose |
@@ -78,6 +83,8 @@ You can also write posts by hand: create a markdown file in `blog/posts/` using 
 | `portfolio.config.json` | Main data file for the site |
 | `scripts/build-data.mjs` | Syncs config and blog posts into `site/content.json` and assets |
 | `blog/posts/*.md` | Blog posts (one markdown file per post, written via `/admin/`) |
+| `courses/*.md` | Courses (one markdown file per course, written via `/admin/`) |
+| `site/assets/courses/` | Auto-generated course covers (SVG) |
 | `blog/posts.json` | Legacy fallback post list (empty; superseded by `blog/posts/*.md`) |
 | `admin/` | Sveltia CMS admin panel (`/admin/`, GitHub sign-in) |
 | `site/` | Terminal editor, read-only blog reader, themes (`/site/`) |
