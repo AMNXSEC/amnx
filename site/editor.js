@@ -1630,13 +1630,6 @@ function buildOverview(host) {
   searchWrap.append(input, noHit);
   rootEl.append(searchWrap);
 
-  const allCard = (title, sub, href) => {
-    const a = make("a", "ov-card home-all-card");
-    a.href = href;
-    a.append(make("span", "home-all-kicker", "View all"), make("b", "", title), make("span", "home-all-sub", sub), make("span", "home-all-go", "→"));
-    return a;
-  };
-
   // About — editorial split: story + focus on the left, quick numbers on the right
   const aboutSec = ovSection("ov-about", "About", work0 ? `${work0.title} · ${work0.org}` : "Security researcher", ["Read more →", "#about/"]);
   const aboutGrid = make("div", "home-about");
@@ -1711,7 +1704,6 @@ function buildOverview(host) {
     link.append(make("span", "ov-go", "Read post →"));
     postGrid.append(link);
   }
-  if (posts.length && homePosts.length < 3) postGrid.append(allCard(`${posts.length} post${posts.length === 1 ? "" : "s"}`, "Write-ups, methodologies & reports", "#blog/"));
   if (posts.length) postSec.append(postGrid);
   else postSec.append(make("p", "ov-nohit", "No posts yet."));
   rootEl.append(postSec);
@@ -1725,7 +1717,6 @@ function buildOverview(host) {
     const contentGrid = make("div", "ov-grid home-content");
     const shownVideos = contentItems.slice(0, 3);
     for (const item of shownVideos) contentGrid.append(videoCard(item, cards));
-    if (shownVideos.length < 3) contentGrid.append(allCard(`${contentItems.length} video${contentItems.length === 1 ? "" : "s"}`, "Videos & shorts", "#content/"));
     contentSec.append(contentGrid);
     rootEl.append(contentSec);
   }
@@ -1737,7 +1728,6 @@ function buildOverview(host) {
     const coursesGrid = make("div", "ov-grid ov-courses home-courses");
     const shownCourses = courses.slice(0, 2);
     for (const course of shownCourses) coursesGrid.append(courseCardEl(course, cards));
-    if (shownCourses.length < 3) coursesGrid.append(allCard(`${courses.length} course${courses.length === 1 ? "" : "s"}`, "Guides & courses", "#courses/"));
     coursesSec.append(coursesGrid);
     rootEl.append(coursesSec);
   }
@@ -1810,7 +1800,6 @@ function buildOverview(host) {
     }
     if (postNoHit) postNoHit.hidden = visiblePosts > 0;
     noHit.hidden = !needle || anyVisible > 0;
-    for (const cta of rootEl.querySelectorAll(".home-all-card")) cta.hidden = Boolean(needle);
   };
   const postNoHit = noHit;
   input.addEventListener("input", applyFilter);
