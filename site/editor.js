@@ -767,46 +767,87 @@ function toolChip(tool) {
 function buildArsenalBoard() {
   const board = make("div", "ars-board");
 
-  const langCol = make("div", "ars-col");
-  langCol.append(make("h3", "ars-h", "languages"));
-  const langList = make("ul", "ars-langs");
-  const maxRepos = Math.max(1, ...(stack?.languages || []).map((lang) => lang.repos || 0));
-  for (const lang of stack?.languages || []) {
-    const li = make("li", "ars-lang");
-    const top = make("span", "ars-lang-top");
-    const label = make("span", "ars-lang-label");
-    const langIcon = iconSvg(lang.icon, "ars-lang-icon");
-    if (langIcon) label.append(langIcon);
-    label.append(make("span", "ars-lang-name", lang.name));
-    top.append(label);
-    if (lang.repos) top.append(make("span", "ars-lang-repos", `${lang.repos} repo${lang.repos === 1 ? "" : "s"}`));
-    li.append(top);
-    const bar = make("span", "ars-bar");
-    const fill = make("i", "ars-bar-fill");
-    fill.style.width = `${Math.round(((lang.repos || 0) / maxRepos) * 100)}%`;
-    bar.append(fill);
-    li.append(bar);
-    langList.append(li);
+  // Tabs: Languages + every tool group (click to switch — only active panel shows)
+  const tabs = make("div", "ars-tabs");
+  tabs.setAttribute("role", "tablist");
+  tabs.setAttribute("aria-label", "Arsenal categories");
+  const body = make("div", "ars-tab-body");
+  const tabButtons = [];
+  const panels = [];
+
+  const addTab = (id, label, fill) => {
+    const tab = make("button", "ars-tab");
+    tab.type = "button";
+    tab.dataset.tab = id;
+    tab.setAttribute("role", "tab");
+    tab.setAttribute("aria-selected", "false");
+    tab.textContent = label;
+    tabs.append(tab);
+    const panel = make("div", "ars-panel");
+    panel.dataset.tab = id;
+    panel.setAttribute("role", "tabpanel");
+    panel.setAttribute("aria-label", label);
+    panel.hidden = true;
+    fill(panel);
+    body.append(panel);
+    tabButtons.push(tab);
+    panels.push(panel);
+  };
+
+  const select = (id) => {
+    for (const tab of tabButtons) {
+      const on = tab.dataset.tab === id;
+      tab.classList.toggle("is-on", on);
+      tab.setAttribute("aria-selected", String(on));
+      tab.tabIndex = on ? 0 : -1;
+    }
+    for (const panel of panels) panel.hidden = panel.dataset.tab !== id;
+  };
+
+  // Languages tab: icon + name + repo count only (no bars)
+  addTab("languages", "Languages", (panel) => {
+    const list = make("ul", "ars-langs");
+    for (const lang of stack?.languages || []) {
+      const li = make("li", "ars-lang");
+      const label = make("span", "ars-lang-label");
+      const langIcon = iconSvg(lang.icon, "ars-lang-icon");
+      if (langIcon) label.append(langIcon);
+      label.append(make("span", "ars-lang-name", lang.name));
+      li.append(label);
+      if (lang.repos) li.append(make("span", "ars-lang-repos", `${lang.repos} repo${lang.repos === 1 ? "" : "s"}`));
+      list.append(li);
+    }
+    panel.append(list);
+  });
+
+  // One tab per tool category
+  for (const group of arsenalToolGroups()) {
+    addTab(`tools-${group.name}`, group.name, (panel) => {
+      const list = make("div", "ars-tools");
+      for (const tool of group.tools) list.append(toolChip(tool));
+      panel.append(list);
+    });
   }
-  langCol.append(langList);
+
+  tabs.addEventListener("click", (event) => {
+    const tab = event.target instanceof Element ? event.target.closest(".ars-tab") : null;
+    if (tab) select(tab.dataset.tab);
+  });
+  tabs.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+    const index = tabButtons.findIndex((tab) => tab.classList.contains("is-on"));
+    if (index < 0) return;
+    event.preventDefault();
+    const next = (index + (event.key === "ArrowRight" ? 1 : -1) + tabButtons.length) % tabButtons.length;
+    select(tabButtons[next].dataset.tab);
+    tabButtons[next].focus();
+  });
+  select(tabButtons[0]?.dataset.tab || "languages");
 
   const tessCol = make("div", "ars-col is-tess");
   const tess = make("canvas", "ov-art ov-tess");
   tess.setAttribute("aria-hidden", "true");
   tessCol.append(tess);
-
-  const toolCol = make("div", "ars-col is-wide is-tools");
-  toolCol.append(make("h3", "ars-h", "tools"));
-  const tGroups = make("div", "ars-tgroups");
-  for (const group of arsenalToolGroups()) {
-    const box = make("div", "ars-tgroup");
-    box.append(make("h4", "ars-tgroup-name", group.name));
-    const list = make("div", "ars-tools");
-    for (const tool of group.tools) list.append(toolChip(tool));
-    box.append(list);
-    tGroups.append(box);
-  }
-  toolCol.append(tGroups);
 
   const fwCol = make("div", "ars-col is-skills");
   fwCol.append(make("h3", "ars-h", "frameworks & domains"));
@@ -822,7 +863,7 @@ function buildArsenalBoard() {
   }
   fwCol.append(fwGrid);
 
-  board.append(langCol, tessCol, toolCol, fwCol);
+  board.append(tabs, tessCol, body, fwCol);
   return board;
 }
 
