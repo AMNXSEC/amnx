@@ -146,6 +146,7 @@ const about = (() => {
     bio: text,
     story: content.about.story || [],
     focus: content.about.focus || [],
+    roles: content.about.roles || [],
     links,
   };
 })();
@@ -165,8 +166,16 @@ const entries = [
   ...(stack ? [{ id: "arsenal", label: "arsenal/", kind: "stack", tile: "stack" }] : []),
   { id: "themes", label: "themes/", kind: "themes", tile: "themes" },
   ...workProjects,
+  // Normal-mode standalone pages (opened from the navbar; not in the terminal wheel)
+  { id: "about/", label: "about", kind: "page-about", page: true },
+  { id: "work/", label: "work", kind: "page-work", page: true },
+  { id: "blog/", label: "blog", kind: "page-blog", page: true },
+  ...((content.content?.items || []).length ? [{ id: "content/", label: "content", kind: "page-content", page: true }] : []),
+  ...((content.courses || []).length ? [{ id: "courses/", label: "courses", kind: "page-courses", page: true }] : []),
+  ...(stack ? [{ id: "arsenal/", label: "arsenal", kind: "page-arsenal", page: true }] : []),
+  { id: "contact/", label: "contact", kind: "page-contact", page: true },
 ];
-const items = entries.filter((entry) => !entry.parent && entry.section !== "work" && entry.kind !== "overview").map((entry) =>
+const items = entries.filter((entry) => !entry.parent && entry.section !== "work" && entry.kind !== "overview" && !entry.page).map((entry) =>
   entry.kind === "project" ? { entry, label: entry.label, src: entry.data.images[0]?.file, pushed: entry.data.pushed } : { entry, label: entry.label, tile: entry.tile },
 );
 
@@ -368,29 +377,11 @@ function aboutSpec() {
 
 function stackSpec() {
   // Clean terminal arsenal: slim bars for languages, aligned tool columns,
-  // bulleted skills (two columns only when they fit the buffer, else one).
-  const skills = stack.skills || [];
-  const maxSkill = Math.max(0, ...skills.map((s) => s.length));
-  const style = getComputedStyle(buffer);
-  const cellW = parseFloat(style.getPropertyValue("--cell-w")) || 7.2;
-  // real text columns: buffer width minus its paddings (right = eye strip) minus the 2-cell line indent
-  const usable = buffer.clientWidth - (parseFloat(style.paddingRight) || 0) - (parseFloat(style.paddingLeft) || 0) - 2 * cellW;
-  const chars = Math.floor(usable / cellW) - 2;
-  const skillRows = [];
-  if (chars >= maxSkill * 2 + 6) {
-    const half = Math.ceil(skills.length / 2);
-    const skillW = maxSkill + 3;
-    for (let i = 0; i < half; i++) {
-      const a = skills[i], b = skills[i + half];
-      skillRows.push({
-        segments: [["▹ ", "t-key"], [a.padEnd(skillW), "md-code"], ...(b ? [["▹ ", "t-key"], [b, "md-code"]] : [])],
-      });
-    }
-  } else {
-    for (const skill of skills) {
-      skillRows.push({ segments: [["▹ ", "t-key"], [skill, "md-code"]] });
-    }
-  }
+  // framework domains (OWASP Top 10, API Top 10, AI security, …).
+  const frameworks = arsenalFrameworks();
+  const skillRows = frameworks.map((fw) => ({
+    segments: [["▹ ", "t-key"], [String(fw.title).padEnd(30), "md-code"], [String((fw.items || []).length).padStart(2), "md-num"], ["  areas", "t-dim"]],
+  }));
   const languages = stack.languages || [];
   const maxRepos = Math.max(1, ...languages.map((l) => l.repos || 0));
   const BAR = 16;
@@ -420,7 +411,7 @@ function stackSpec() {
     cwd: "~",
     branch: null,
     blocks: [
-      ...(skills.length ? [{ cmd: "arsenal --skills", out: skillRows }] : []),
+      ...(frameworks.length ? [{ cmd: "arsenal --frameworks", out: skillRows }] : []),
       ...(languages.length ? [{ cmd: "arsenal --languages", out: langRows }] : []),
       ...(names.length ? [{ cmd: "arsenal --tools", out: [...toolRows, { segments: ["curated toolset · listed by the owner"], className: "t-dim" }] }] : []),
       calendarBlock(),
@@ -667,64 +658,197 @@ function coursesSpec() {
   };
 }
 
-let ovSpy = null; // cleanup fn for the overview scroll-spy listener
+/* ---------- Normal-mode UI helpers (home teasers + standalone pages) ---------- */
+let ovSpy = null; // reserved cleanup hook
 
+function ovSection(id, title, sub) {
+  const sec = make("section", "ov-sec");
+  if (id) sec.id = id;
+  sec.append(make("h2", "ov-h", title));
+  if (sub) sec.append(make("p", "ov-sub", sub));
+  return sec;
+}
+
+function ovChips(parent, values) {
+  if (!values?.length) return;
+  const row = make("span", "ov-chips");
+  for (const value of values) row.append(make("span", "ov-chip", value));
+  parent.append(row);
+}
+
+function ovCard(href, search, cards) {
+  const link = make("a", "ov-card");
+  link.href = href;
+  link.dataset.search = search || "";
+  if (cards) cards.push(link);
+  return link;
+}
+
+function ovSpotlight(rootEl) {
+  rootEl.addEventListener("pointermove", (event) => {
+    const target = event.target instanceof Element ? event.target.closest(".ov-card, .ars-fw, .ars-tool, .pg-project, .ov-rcard, .ars-fw-item") : null;
+    if (!target) return;
+    const rect = target.getBoundingClientRect();
+    target.style.setProperty("--mx", `${event.clientX - rect.left}px`);
+    target.style.setProperty("--my", `${event.clientY - rect.top}px`);
+  }, { passive: true });
+}
+
+function socialIconSvg(label) {
+  const l = String(label).toLowerCase();
+  if (/twitter|^x$|x\.com/.test(l)) return '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.4l-5.8-7.58-6.64 7.58H.47l8.6-9.83L0 1.15h7.59l5.24 6.93 6.07-6.93Zm-1.3 19.5h2.04L6.49 3.24H4.3l13.3 17.41Z"/></svg>';
+  if (/github/.test(l)) return '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.82-.26.82-.57v-2c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.08-.74.09-.73.09-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.83 2.8 1.3 3.49 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.62-5.48 5.92.42.36.81 1.1.81 2.22v3.29c0 .32.21.7.82.57A12 12 0 0 0 12 .3Z"/></svg>';
+  if (/you\s*tube|yt/.test(l)) return '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.2 3.6-6.2 3.6Z"/></svg>';
+  const mono = /hacker\s*one/.test(l) ? "H1" : /bugcrowd/.test(l) ? "BC" : String(label).slice(0, 2).toUpperCase();
+  return `<svg viewBox="0 0 24 24"><rect x="1.6" y="1.6" width="20.8" height="20.8" rx="6" fill="none" stroke="currentColor" stroke-width="1.6"/><text x="12" y="15.6" text-anchor="middle" font-size="${mono.length > 1 ? 9 : 11}" font-weight="700" font-family="'Plex Mono',ui-monospace,monospace" fill="currentColor">${mono}</text></svg>`;
+}
+
+function socialLinks() {
+  return [...about.links.map((link) => [link.name, link.url]), ...(content.content?.channel ? [["YouTube", content.content.channel]] : [])];
+}
+
+function socialIconRow() {
+  const icons = make("div", "ov-pcard-icons");
+  for (const [label, url] of socialLinks()) {
+    const anchor = make("a", "ov-sicon");
+    anchor.href = url;
+    anchor.target = "_blank";
+    anchor.rel = "noopener me";
+    anchor.title = label;
+    anchor.setAttribute("aria-label", label);
+    anchor.innerHTML = socialIconSvg(label);
+    icons.append(anchor);
+  }
+  return icons;
+}
+
+function handleOf(label, url) {
+  const seg = String(url).split("/").filter(Boolean).pop() || label;
+  return seg.startsWith("@") ? seg : `@${seg}`;
+}
+
+const arsenalFrameworks = () =>
+  Array.isArray(content.arsenal?.frameworks) && content.arsenal.frameworks.length
+    ? content.arsenal.frameworks
+    : stack?.skills?.length
+      ? [{ title: "Core Skills", desc: "Security testing, automation and reporting.", items: stack.skills }]
+      : [];
+
+const arsenalSkillCount = () => arsenalFrameworks().reduce((n, fw) => n + (fw.items?.length || 0), 0);
+
+function buildArsenalBoard() {
+  const board = make("div", "ars-board");
+
+  const langCol = make("div", "ars-col");
+  langCol.append(make("h3", "ars-h", "languages"));
+  const langList = make("ul", "ars-langs");
+  const maxRepos = Math.max(1, ...(stack?.languages || []).map((lang) => lang.repos || 0));
+  for (const lang of stack?.languages || []) {
+    const li = make("li", "ars-lang");
+    const top = make("span", "ars-lang-top");
+    top.append(make("span", "ars-lang-name", lang.name));
+    if (lang.repos) top.append(make("span", "ars-lang-repos", `${lang.repos} repo${lang.repos === 1 ? "" : "s"}`));
+    li.append(top);
+    const bar = make("span", "ars-bar");
+    const fill = make("i", "ars-bar-fill");
+    fill.style.width = `${Math.round(((lang.repos || 0) / maxRepos) * 100)}%`;
+    bar.append(fill);
+    li.append(bar);
+    langList.append(li);
+  }
+  langCol.append(langList);
+
+  const toolCol = make("div", "ars-col");
+  toolCol.append(make("h3", "ars-h", "tools"));
+  const toolList = make("div", "ars-tools");
+  for (const name of [...(stack?.tools || []).map((tool) => tool.name), ...(stack?.ai || []).map((tool) => tool.name)]) {
+    toolList.append(make("span", "ars-tool", name));
+  }
+  toolCol.append(toolList);
+
+  const tess = make("canvas", "ov-art ov-tess");
+  tess.setAttribute("aria-hidden", "true");
+
+  const fwCol = make("div", "ars-col is-skills");
+  fwCol.append(make("h3", "ars-h", "frameworks & domains"));
+  const fwGrid = make("div", "ars-fw-grid");
+  for (const fw of arsenalFrameworks()) {
+    const cardEl = make("div", "ars-fw");
+    cardEl.append(make("h4", "ars-fw-title", fw.title));
+    if (fw.desc) cardEl.append(make("p", "ars-fw-desc", fw.desc));
+    const list = make("ul", "ars-fw-list");
+    for (const item of fw.items || []) {
+      const li = make("li", "ars-fw-item");
+      li.append(make("span", "ars-tick", "▹"), make("span", "", item));
+      list.append(li);
+    }
+    if (list.childNodes.length) cardEl.append(list);
+    fwGrid.append(cardEl);
+  }
+  fwCol.append(fwGrid);
+
+  board.append(langCol, toolCol, tess, fwCol);
+  return board;
+}
+
+function courseCardEl(course, cards) {
+  const soon = !course.url || /coming/i.test(course.status || "");
+  const link = make("a", "ov-card ov-course" + (soon ? " is-soon" : ""));
+  if (!soon) {
+    link.href = course.url;
+    link.target = "_blank";
+    link.rel = "noopener";
+  }
+  link.dataset.search = `${course.title} ${course.platform || ""} ${course.price || ""} ${course.level || ""} ${course.description || ""} course courses`;
+  if (cards) cards.push(link);
+  const media = make("span", "ov-course-cover");
+  const img = make("img");
+  img.src = course.cover || `assets/courses/${course.slug}.svg`;
+  img.alt = `${course.title} cover`;
+  img.loading = "lazy";
+  img.decoding = "async";
+  media.append(img);
+  link.append(media);
+  const meta = make("span", "ov-course-meta");
+  if (course.platform) meta.append(make("span", "ov-chip", course.platform));
+  if (course.price) meta.append(make("span", "ov-chip is-price", course.price));
+  if (course.level) meta.append(make("span", "ov-chip", course.level));
+  link.append(meta);
+  link.append(make("h3", "ov-card-t", course.title));
+  if (course.description) link.append(make("p", "ov-card-p", course.description));
+  link.append(make("span", `ov-go${soon ? " is-soon" : ""}`, soon ? "Coming soon" : "View course ↗"));
+  return link;
+}
+
+/* ---------- Home: hero + compact teasers for every section ---------- */
 function buildOverview(host) {
   const rootEl = make("div", "ov");
   const cards = [];
-  const card = (href, search) => {
-    const link = make("a", "ov-card");
-    link.href = href;
-    link.dataset.search = search || "";
-    cards.push(link);
-    return link;
-  };
-  const section = (id, title, sub) => {
-    const sec = make("section", "ov-sec");
-    if (id) sec.id = id;
-    sec.append(make("h2", "ov-h", title));
-    if (sub) sec.append(make("p", "ov-sub", sub));
-    return sec;
-  };
-  const chips = (parent, values) => {
-    if (!values?.length) return;
-    const row = make("span", "ov-chips");
-    for (const value of values) row.append(make("span", "ov-chip", value));
-    parent.append(row);
-  };
-  const scrollTo = (id) => {
-    const target = document.getElementById(id);
-    if (target) target.scrollIntoView({ behavior: reduced.matches ? "auto" : "smooth", block: "start" });
-  };
-  const goEntry = (kind) => {
-    const target = entries.find((entry) => entry.kind === kind || entry.id === kind);
-    if (target) goTo(target);
-  };
+  const card = (href, search) => ovCard(href, search, cards);
+  const work0 = (content.work || [])[0];
+  const story = about.story || [];
+  const frameworks = arsenalFrameworks();
 
-  // Hero — minimal intro (headline + one line + 2 CTAs) on the left,
-  // glowing glossy profile card with social ICONS on the right.
-  // The Recon Globe 3D artifact is drawn behind the hero (see artifacts.js).
+  // Hero — minimal intro (tagline + one line + 2 CTAs) with the glowing
+  // profile card (roles + social icons) on the right, globe artifact behind.
   const heroEl = make("div", "ov-hero");
   const globe = make("canvas", "ov-art ov-globe");
   globe.setAttribute("aria-hidden", "true");
   heroEl.append(globe);
   const heroMain = make("div", "ov-hero-main");
-  const work0 = (content.work || [])[0];
   heroMain.append(make("p", "ov-kicker", work0 ? `// ${work0.title} · ${work0.org}` : `// ${about.name}`));
   heroMain.append(make("h1", "ov-title", about.bio[1] || about.name));
   heroMain.append(make("p", "ov-sub", about.bio[0] || ""));
   const ctas = make("div", "ov-ctas");
-  const workBtn = make("button", "ov-btn is-primary", "Explore my work");
-  workBtn.type = "button";
-  workBtn.addEventListener("click", () => scrollTo("ov-work"));
-  const researchBtn = make("button", "ov-btn", "Read my research");
-  researchBtn.type = "button";
-  researchBtn.addEventListener("click", () => scrollTo("ov-about"));
+  const workBtn = make("a", "ov-btn is-primary", "Explore my work");
+  workBtn.href = "#work/";
+  const researchBtn = make("a", "ov-btn", "Read my research");
+  researchBtn.href = "#about/";
   ctas.append(workBtn, researchBtn);
   heroMain.append(ctas);
   heroEl.append(heroMain);
 
-  // Glossy profile card: skull artifact avatar + intro + social icon links.
+  // Glossy profile card
   const profileCard = make("aside", "ov-pcard");
   profileCard.setAttribute("aria-label", "Profile");
   const cardHead = make("div", "ov-pcard-head");
@@ -737,333 +861,424 @@ function buildOverview(host) {
   cardHead.append(cardName);
   profileCard.append(cardHead);
   profileCard.append(make("p", "ov-pcard-bio", about.bio[0] || ""));
-  const socials = [...about.links.map((link) => [link.name, link.url]), ...(content.content?.channel ? [["YouTube", content.content.channel]] : [])];
-  if (socials.length) {
-    // Inline brand-ish icons (24x24, currentColor). Clicking opens the profile.
-    const iconFor = (label) => {
-      const l = String(label).toLowerCase();
-      if (/twitter|^x$|x\.com/.test(l)) return '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.4l-5.8-7.58-6.64 7.58H.47l8.6-9.83L0 1.15h7.59l5.24 6.93 6.07-6.93Zm-1.3 19.5h2.04L6.49 3.24H4.3l13.3 17.41Z"/></svg>';
-      if (/github/.test(l)) return '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.82-.26.82-.57v-2c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.08-.74.09-.73.09-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.83 2.8 1.3 3.49 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.62-5.48 5.92.42.36.81 1.1.81 2.22v3.29c0 .32.21.7.82.57A12 12 0 0 0 12 .3Z"/></svg>';
-      if (/you\s*tube|yt/.test(l)) return '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.2 3.6-6.2 3.6Z"/></svg>';
-      const mono = /hacker\s*one/.test(l) ? "H1" : /bugcrowd/.test(l) ? "BC" : String(label).slice(0, 2).toUpperCase();
-      return `<svg viewBox="0 0 24 24"><rect x="1.6" y="1.6" width="20.8" height="20.8" rx="6" fill="none" stroke="currentColor" stroke-width="1.6"/><text x="12" y="15.6" text-anchor="middle" font-size="${mono.length > 1 ? 9 : 11}" font-weight="700" font-family="'Plex Mono',ui-monospace,monospace" fill="currentColor">${mono}</text></svg>`;
-    };
-    const icons = make("div", "ov-pcard-icons");
-    for (const [label, url] of socials) {
-      const anchor = make("a", "ov-sicon");
-      anchor.href = url;
-      anchor.target = "_blank";
-      anchor.rel = "noopener me";
-      anchor.title = label;
-      anchor.setAttribute("aria-label", label);
-      anchor.innerHTML = iconFor(label);
-      icons.append(anchor);
-    }
-    profileCard.append(icons);
+  if (about.roles?.length) {
+    const rolesRow = make("div", "ov-pcard-roles");
+    for (const role of about.roles) rolesRow.append(make("span", "ov-pcard-role-chip", role));
+    profileCard.append(rolesRow);
   }
+  profileCard.append(socialIconRow());
   heroEl.append(profileCard);
   rootEl.append(heroEl);
 
-          // Search (also bound to Ctrl/Cmd+K globally below)
-          const searchWrap = make("div", "ov-searchwrap");
-          const input = make("input", "ov-search");
-          input.type = "search";
-          input.placeholder = "Search posts, projects, sections…  ( Ctrl+K )";
-          input.setAttribute("aria-label", "Search posts, projects and sections");
-          const noHit = make("p", "ov-nohit", "No posts or projects match your search.");
-          noHit.hidden = true;
-          searchWrap.append(input);
-          rootEl.append(searchWrap);
+  // Search (Ctrl/Cmd+K) — filters the teaser cards on this page
+  const searchWrap = make("div", "ov-searchwrap");
+  const input = make("input", "ov-search");
+  input.type = "search";
+  input.placeholder = "Search posts, projects, courses, research…  ( Ctrl+K )";
+  input.setAttribute("aria-label", "Search posts, projects and sections");
+  const noHit = make("p", "ov-nohit", "Nothing matches your search on this page.");
+  noHit.hidden = true;
+  searchWrap.append(input, noHit);
+  rootEl.append(searchWrap);
 
-          // About — personal story, focus areas, and research interests.
-          {
-            const aboutSec = section("ov-about", "About me", about.focus?.length ? `Focused on ${about.focus.join(" · ")}.` : "How I approach security.");
-            const aboutWrap = make("div", "ov-about");
-            const prose = make("div", "ov-story");
-            for (const para of about.story || []) prose.append(make("p", "", para));
-            aboutWrap.append(prose);
-            if (about.focus?.length) {
-              const focus = make("div", "ov-focus");
-              for (const area of about.focus) focus.append(make("span", "ov-chip is-big", area));
-              aboutWrap.append(focus);
-            }
-            aboutSec.append(aboutWrap);
-            const research = content.research || [];
-            if (research.length) {
-              aboutSec.append(make("h3", "ov-subh", "Research areas"));
-              const rGrid = make("div", "ov-research");
-              for (const area of research) {
-                const item = make("div", "ov-rcard");
-                item.dataset.search = `${area.title} ${area.desc || ""} research area`;
-                cards.push(item);
-                item.append(make("h4", "ov-rtitle", area.title), make("p", "ov-rdesc", area.desc || ""));
-                rGrid.append(item);
-              }
-              aboutSec.append(rGrid);
-            }
-            rootEl.append(aboutSec);
-          }
+  // About teaser
+  const aboutSec = ovSection("ov-about", "About", work0 ? `${work0.title} · ${work0.org}` : "About");
+  const aboutTeaser = make("div", "ov-teaser");
+  if (story[0]) aboutTeaser.append(make("p", "ov-teaser-text", story[0]));
+  const focus = make("div", "ov-focus");
+  for (const area of about.focus || []) focus.append(make("span", "ov-chip", area));
+  if (focus.childNodes.length) aboutTeaser.append(focus);
+  const aboutMore = make("a", "ov-more", "Read more →");
+  aboutMore.href = "#about/";
+  aboutTeaser.append(aboutMore);
+  aboutSec.append(aboutTeaser);
+  rootEl.append(aboutSec);
 
+  // Work teaser
+  const workSec = ovSection("ov-work", "Work & projects", "Roles and the tools built along the way.");
+  if (work0) {
+    const roleLink = make("a", "ov-card");
+    roleLink.href = "#work/";
+    roleLink.dataset.search = `${work0.title} ${work0.org || ""} ${work0.where || ""} work`;
+    cards.push(roleLink);
+    roleLink.append(make("span", "ov-date", [work0.when, work0.org].filter(Boolean).join(" · ")));
+    roleLink.append(make("h3", "ov-card-t", work0.title));
+    if (work0.where) roleLink.append(make("p", "ov-card-p", work0.where));
+    roleLink.append(make("span", "ov-go", "View work →"));
+    workSec.append(roleLink);
+  }
+  const workGrid = make("div", "ov-grid");
+  for (const entry of projectEntries.slice(0, 3)) {
+    const project = entry.data;
+    const link = card("#work/", `${project.name} ${project.tag || ""} ${(project.stack || []).join(" ")}`);
+    link.append(make("span", "ov-date", project.tag || ""));
+    link.append(make("h3", "ov-card-t", project.name));
+    link.append(make("p", "ov-card-p", project.description || ""));
+    ovChips(link, project.stack || []);
+    link.append(make("span", "ov-go", "View project →"));
+    workGrid.append(link);
+  }
+  if (projectEntries.length) workSec.append(workGrid);
+  const workMore = make("a", "ov-more", "View all work →");
+  workMore.href = "#work/";
+  workSec.append(workMore);
+  rootEl.append(workSec);
 
-          // Featured work
-          const workSec = section("ov-work", "Work & projects", "Roles and the projects built along the way.");
-          if ((content.work || []).length) {
-            const expGrid = make("div", "ov-grid");
-            for (const job of content.work) {
-              const link = card("#work", `${job.title} ${job.org || ""} ${job.where || ""} ${job.desc || ""}`);
-              link.append(make("span", "ov-date", [job.when, job.org].filter(Boolean).join(" · ")));
-              link.append(make("h3", "ov-card-t", job.title));
-              if (job.where) link.append(make("p", "ov-card-p", job.where));
-              if (job.desc) link.append(make("p", "ov-card-p", job.desc));
-              link.append(make("span", "ov-go", "Open work/ →"));
-              expGrid.append(link);
-            }
-            workSec.append(expGrid);
-          }
-          const workGrid = make("div", "ov-grid");
-          for (const entry of projectEntries) {
-            const project = entry.data;
-            const link = card(`#${entry.id}`, `${project.name} ${project.tag || ""} ${(project.stack || []).join(" ")}`);
-            link.append(make("span", "ov-date", project.tag || ""));
-            link.append(make("h3", "ov-card-t", project.name));
-            link.append(make("p", "ov-card-p", project.description || ""));
-            chips(link, project.stack || []);
-            link.append(make("span", "ov-go", "See how it works →"));
-            workGrid.append(link);
-          }
-          if (projectEntries.length) workSec.append(make("h3", "ov-subh", "Projects"));
-          workSec.append(workGrid);
-          if (content.projectsNote) workSec.append(make("p", "ov-note", content.projectsNote));
-          rootEl.append(workSec);
+  // Blog teaser — latest 2
+  const posts = blog.list();
+  const postSec = ovSection("ov-posts", "Latest from the blog", "Full write-ups with evidence, not tweets.");
+  const postGrid = make("div", "ov-grid");
+  for (const post of posts.slice(0, 2)) {
+    const link = make("a", "ov-card");
+    link.href = "#blog/";
+    link.dataset.search = `${post.title} ${post.tags.join(" ")} blog`;
+    cards.push(link);
+    link.addEventListener("click", (event) => {
+      event.preventDefault();
+      blog.openReader(post);
+    });
+    link.append(make("span", "ov-date", `${blog.formatDate(post.date)} · ${readMinutes(post.body)} min read`));
+    link.append(make("h3", "ov-card-t", post.title));
+    if (post.excerpt) link.append(make("p", "ov-card-p", post.excerpt));
+    ovChips(link, post.tags.map((tag) => `#${tag}`));
+    link.append(make("span", "ov-go", "Read post →"));
+    postGrid.append(link);
+  }
+  if (posts.length) {
+    postSec.append(postGrid);
+    const blogMore = make("a", "ov-more", `View all posts (${posts.length}) →`);
+    blogMore.href = "#blog/";
+    postSec.append(blogMore);
+  } else {
+    postSec.append(make("p", "ov-nohit", "No posts yet."));
+  }
+  rootEl.append(postSec);
 
-          // Latest posts (auto-filled from blog/posts/*.md via content.json)
-          const postSec = section("ov-posts", "Latest from the blog", "Full write-ups with evidence, not tweets.");
-          const postGrid = make("div", "ov-grid");
-          for (const post of blog.list()) {
-            const link = card("#ov-posts", `${post.title} ${post.tags.join(" ")} blog`);
-            link.addEventListener("click", (event) => {
-              event.preventDefault();
-              blog.openReader(post);
-            });
-            link.append(make("span", "ov-date", `${blog.formatDate(post.date)} · ${readMinutes(post.body)} min read`));
-            link.append(make("h3", "ov-card-t", post.title));
-            if (post.excerpt) link.append(make("p", "ov-card-p", post.excerpt));
-            chips(link, post.tags.map((tag) => `#${tag}`));
-            link.append(make("span", "ov-go", "Read post →"));
-            postGrid.append(link);
-          }
-          postSec.append(postGrid, noHit);
-          const postNoHit = noHit;
-          rootEl.append(postSec);
-
-          // Content (YouTube) — same items as the terminal content/ view
-          const contentItems = content.content?.items || [];
-          if (contentItems.length) {
-            const channel = content.content?.channel || "";
-            const contentSec = section("ov-content", "Content", channel ? `Videos and shorts — ${channel.replace(/^https:\/\//, "")}` : "Videos and shorts.");
-            const contentGrid = make("div", "ov-grid");
-            for (const item of contentItems) {
-              const link = card(item.url || "#", `${item.kind || ""} ${item.title} ${item.desc || ""} youtube video`);
-              link.target = "_blank";
-              link.rel = "noopener";
-              link.append(make("span", "ov-date", item.kind || "video"));
-              link.append(make("h3", "ov-card-t", item.title));
-              if (item.desc) link.append(make("p", "ov-card-p", item.desc));
-              link.append(make("span", "ov-go", "Watch on YouTube ↗"));
-              contentGrid.append(link);
-            }
-            contentSec.append(contentGrid);
-            rootEl.append(contentSec);
-          }
-
-          // Courses — courses/*.md (edited in /admin/ Courses); covers are
-          // auto-generated by the build when none is uploaded.
-          const courses = content.courses || [];
-          if (courses.length) {
-            const coursesSec = section("ov-courses", "Courses", "Step-by-step courses built from real testing workflows.");
-            const coursesGrid = make("div", "ov-grid ov-courses");
-            for (const course of courses) {
-              const soon = !course.url || /coming/i.test(course.status || "");
-              const link = make("a", "ov-card ov-course" + (soon ? " is-soon" : ""));
-              if (!soon) {
-                link.href = course.url;
-                link.target = "_blank";
-                link.rel = "noopener";
-              }
-              link.dataset.search = `${course.title} ${course.platform || ""} ${course.price || ""} ${course.level || ""} ${course.description || ""} course courses`;
-              cards.push(link);
-              const media = make("span", "ov-course-cover");
-              const img = make("img");
-              img.src = course.cover || `assets/courses/${course.slug}.svg`;
-              img.alt = `${course.title} cover`;
-              img.loading = "lazy";
-              img.decoding = "async";
-              media.append(img);
-              link.append(media);
-              const meta = make("span", "ov-course-meta");
-              if (course.platform) meta.append(make("span", "ov-chip", course.platform));
-              if (course.price) meta.append(make("span", "ov-chip is-price", course.price));
-              if (course.level) meta.append(make("span", "ov-chip", course.level));
-              link.append(meta);
-              link.append(make("h3", "ov-card-t", course.title));
-              if (course.description) link.append(make("p", "ov-card-p", course.description));
-              link.append(make("span", `ov-go${soon ? " is-soon" : ""}`, soon ? "Coming soon" : "View course ↗"));
-              coursesGrid.append(link);
-            }
-            coursesSec.append(coursesGrid);
-            rootEl.append(coursesSec);
-          }
-          // Hide the navbar "courses" link while there are no courses.
-          const coursesLink = document.querySelector('.ovnav [data-ovlink][href="#ov-courses"]');
-          if (coursesLink) coursesLink.hidden = !courses.length;
-
-          // Talks (only when there are any — same data as terminal talks/)
-          const talks = content.talks || [];
-          if (talks.length) {
-            const talksSec = section(null, "Talks", "Talks and appearances.");
-            const talksGrid = make("div", "ov-grid");
-            for (const talk of talks) {
-              const link = card("#talks", `${talk.title || ""} ${talk.org || ""} ${talk.where || ""}`);
-              link.append(make("span", "ov-date", [talk.when, talk.where].filter(Boolean).join(" · ")));
-              link.append(make("h3", "ov-card-t", talk.title || talk.org || "Talk"));
-              if (talk.desc) link.append(make("p", "ov-card-p", talk.desc));
-              talksGrid.append(link);
-            }
-            talksSec.append(talksGrid);
-            rootEl.append(talksSec);
-          }
-
-          // Arsenal — clean board: languages (with bars), tools, skills.
-          // The 3D Tesseract artifact floats top-right (artifacts.js).
-          if (stack) {
-            const arsenalSec = section("ov-arsenal", "Arsenal", "Languages, tools and skills in daily use.");
-            const tess = make("canvas", "ov-art ov-tess");
-            tess.setAttribute("aria-hidden", "true");
-            const board = make("div", "ars-board");
-            const langCol = make("div", "ars-col");
-            langCol.append(make("h3", "ars-h", "languages"));
-            const langList = make("ul", "ars-langs");
-            const maxRepos = Math.max(1, ...(stack.languages || []).map((lang) => lang.repos || 0));
-            for (const lang of stack.languages || []) {
-              const li = make("li", "ars-lang");
-              const top = make("span", "ars-lang-top");
-              top.append(make("span", "ars-lang-name", lang.name));
-              if (lang.repos) top.append(make("span", "ars-lang-repos", `${lang.repos} repo${lang.repos === 1 ? "" : "s"}`));
-              li.append(top);
-              const bar = make("span", "ars-bar");
-              const fill = make("i", "ars-bar-fill");
-              fill.style.width = `${Math.round(((lang.repos || 0) / maxRepos) * 100)}%`;
-              bar.append(fill);
-              li.append(bar);
-              langList.append(li);
-            }
-            langCol.append(langList);
-            const toolCol = make("div", "ars-col");
-            toolCol.append(make("h3", "ars-h", "tools"));
-            const toolList = make("div", "ars-tools");
-            for (const name of [...(stack.tools || []).map((tool) => tool.name), ...(stack.ai || []).map((tool) => tool.name)]) toolList.append(make("span", "ars-tool", name));
-            toolCol.append(toolList);
-            const skillCol = make("div", "ars-col is-skills");
-            skillCol.append(make("h3", "ars-h", "skills"));
-            const skillList = make("ul", "ars-skills");
-            for (const skill of stack.skills || []) {
-              const li = make("li", "ars-skill");
-              li.append(make("span", "ars-tick", "▹"), make("span", "", skill));
-              skillList.append(li);
-            }
-            skillCol.append(skillList);
-            // Tesseract artifact sits in its own column between tools & skills
-            board.append(langCol, toolCol, tess, skillCol);
-            arsenalSec.append(board);
-            rootEl.append(arsenalSec);
-          }
-
-          const elseSec = section("ov-elsewhere", "Elsewhere", "Bug bounty profiles, code and videos.");
-          const linksRow = make("div", "ov-elsewhere");
-          for (const linkData of about.links) {
-            const link = make("a", "ov-else-link", `${linkData.name} ↗`);
-            link.href = linkData.url;
-            link.target = "_blank";
-            link.rel = "noopener me";
-            linksRow.append(link);
-          }
-          elseSec.append(linksRow);
-          rootEl.append(elseSec);
-
-          // Terminal CTA with the 3D CRT artifact (click opens terminal mode)
-          const termSec = make("section", "ov-sec ov-crtsec");
-          const crtBtn = make("button", "ov-crt");
-          crtBtn.type = "button";
-          crtBtn.setAttribute("aria-label", "Enter terminal mode");
-          const crtCanvas = make("canvas", "ov-art ov-crt-canvas");
-          crtCanvas.setAttribute("aria-hidden", "true");
-          crtBtn.append(crtCanvas);
-          const crtCopy = make("span", "ov-crt-copy");
-          crtCopy.append(make("b", "", "$ prefer the terminal?"), make("span", "", "Enter the classic zsh editor — wheel, notes, worm and themes."));
-          crtBtn.append(crtCopy);
-          crtBtn.addEventListener("click", () => goEntry("about"));
-          termSec.append(crtBtn);
-          rootEl.append(termSec);
-
-          rootEl.append(make("p", "ov-foot", `// ${about.bio[1] || "Application Security Research."} — press ⌨ terminal mode (top) anytime for the classic editor`));
-
-          const applyFilter = () => {
-            const needle = input.value.trim().toLowerCase();
-            let visiblePosts = 0;
-            for (const link of cards) {
-              const hit = !needle || `${link.textContent} ${link.dataset.search}`.toLowerCase().includes(needle);
-              link.hidden = !hit;
-              if (hit && link.closest("#ov-posts")) visiblePosts++;
-            }
-            if (postNoHit) postNoHit.hidden = visiblePosts > 0;
-          };
-          input.addEventListener("input", applyFilter);
-
-  // Pointer-tracking spotlight on every card (CSS uses --mx/--my).
-  rootEl.addEventListener("pointermove", (event) => {
-    const target = event.target instanceof Element ? event.target.closest(".ov-card") : null;
-    if (!target) return;
-    const rect = target.getBoundingClientRect();
-    target.style.setProperty("--mx", `${event.clientX - rect.left}px`);
-    target.style.setProperty("--my", `${event.clientY - rect.top}px`);
-  }, { passive: true });
-
-  host.append(rootEl);
-
-  // Scroll-spy: highlight the navbar link of whichever section is at the top
-  // line. Single geometry-based source of truth (no observer conflicts).
-  if (ovSpy) ovSpy();
-  const navLinks = new Map(Array.from(document.querySelectorAll(".ovnav [data-ovlink]"), (link) => [link.getAttribute("href").slice(1), link]));
-  const setActive = (id) => {
-    for (const link of navLinks.values()) link.classList.toggle("is-active", link.getAttribute("href").slice(1) === id);
-  };
-  const onScroll = () => {
-    // At the very bottom the last section may never cross the top line —
-    // highlight it directly.
-    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
-      const last = [...navLinks.keys()].at(-1);
-      if (last) setActive(last);
-      return;
+  // Content teaser
+  const contentItems = content.content?.items || [];
+  if (contentItems.length) {
+    const channel = content.content?.channel || "";
+    const contentSec = ovSection("ov-content", "Content", channel ? `Videos and shorts — ${channel.replace(/^https:\/\//, "")}` : "Videos and shorts.");
+    const contentGrid = make("div", "ov-grid");
+    for (const item of contentItems.slice(0, 2)) {
+      const link = card(item.url || "#", `${item.kind || ""} ${item.title} ${item.desc || ""} youtube video`);
+      link.target = "_blank";
+      link.rel = "noopener";
+      link.append(make("span", "ov-date", item.kind || "video"));
+      link.append(make("h3", "ov-card-t", item.title));
+      if (item.desc) link.append(make("p", "ov-card-p", item.desc));
+      link.append(make("span", "ov-go", "Watch on YouTube ↗"));
+      contentGrid.append(link);
     }
-    let best = "";
-    let bestTop = -Infinity;
-    for (const id of navLinks.keys()) {
-      const el = document.getElementById(id);
-      if (!el) continue;
-      const top = el.getBoundingClientRect().top;
-      if (top <= 120 && top > bestTop) {
-        best = id;
-        bestTop = top;
+    contentSec.append(contentGrid);
+    const contentMore = make("a", "ov-more", `View all videos (${contentItems.length}) →`);
+    contentMore.href = "#content/";
+    contentSec.append(contentMore);
+    rootEl.append(contentSec);
+  }
+
+  // Courses teaser
+  const courses = content.courses || [];
+  if (courses.length) {
+    const coursesSec = ovSection("ov-courses", "Courses", "Step-by-step courses built from real testing workflows.");
+    const coursesGrid = make("div", "ov-grid ov-courses");
+    for (const course of courses.slice(0, 2)) coursesGrid.append(courseCardEl(course, cards));
+    coursesSec.append(coursesGrid);
+    const coursesMore = make("a", "ov-more", `View all courses (${courses.length}) →`);
+    coursesMore.href = "#courses/";
+    coursesSec.append(coursesMore);
+    rootEl.append(coursesSec);
+  }
+
+  // Arsenal teaser
+  if (stack) {
+    const arsenalSec = ovSection("ov-arsenal", "Arsenal", "Languages, tools and framework domains in daily use.");
+    const teaser = make("div", "ov-teaser");
+    const fwWrap = make("div", "ov-focus");
+    for (const fw of frameworks) fwWrap.append(make("span", "ov-chip", fw.title));
+    if (fwWrap.childNodes.length) teaser.append(fwWrap);
+    const langs = (stack.languages || []).map((lang) => lang.name).join(" · ");
+    const tools = (stack.tools || []).map((tool) => tool.name).join(" · ");
+    if (langs) teaser.append(make("p", "ov-teaser-meta", `Languages — ${langs}`));
+    if (tools) teaser.append(make("p", "ov-teaser-meta", `Tools — ${tools}`));
+    const more = make("a", "ov-more", "Explore arsenal →");
+    more.href = "#arsenal/";
+    teaser.append(more);
+    arsenalSec.append(teaser);
+    rootEl.append(arsenalSec);
+  }
+
+  // Contact teaser
+  const contactSec = ovSection("ov-elsewhere", "Contact", "Profiles, code and videos.");
+  const contactWrap = make("div", "ov-teaser");
+  contactWrap.append(socialIconRow());
+  const contactMore = make("a", "ov-more", "Contact →");
+  contactMore.href = "#contact/";
+  contactWrap.append(contactMore);
+  contactSec.append(contactWrap);
+  rootEl.append(contactSec);
+
+  // Terminal CTA with the 3D CRT artifact
+  const termSec = make("section", "ov-sec ov-crtsec");
+  const crtBtn = make("button", "ov-crt");
+  crtBtn.type = "button";
+  crtBtn.setAttribute("aria-label", "Enter terminal mode");
+  const crtCanvas = make("canvas", "ov-art ov-crt-canvas");
+  crtCanvas.setAttribute("aria-hidden", "true");
+  crtBtn.append(crtCanvas);
+  const crtCopy = make("span", "ov-crt-copy");
+  crtCopy.append(make("b", "", "$ prefer the terminal?"), make("span", "", "Enter the classic zsh editor — wheel, notes, worm and themes."));
+  crtBtn.append(crtCopy);
+  crtBtn.addEventListener("click", () => goEntry("about"));
+  termSec.append(crtBtn);
+  rootEl.append(termSec);
+
+  rootEl.append(make("p", "ov-foot", `// ${about.bio[1] || "Application Security Research."} — press ⌨ terminal mode (top) anytime for the classic editor`));
+
+  const applyFilter = () => {
+    const needle = input.value.trim().toLowerCase();
+    let visiblePosts = 0;
+    let anyVisible = 0;
+    for (const link of cards) {
+      const hit = !needle || `${link.textContent} ${link.dataset.search}`.toLowerCase().includes(needle);
+      link.hidden = !hit;
+      if (hit) {
+        anyVisible++;
+        if (link.closest("#ov-posts")) visiblePosts++;
       }
     }
-    if (best) setActive(best);
+    if (postNoHit) postNoHit.hidden = visiblePosts > 0;
+    noHit.hidden = !needle || anyVisible > 0;
   };
-  ovSpy = () => window.removeEventListener("scroll", onScroll, { passive: true, capture: true });
-  window.addEventListener("scroll", onScroll, { passive: true, capture: true });
-  onScroll();
+  const postNoHit = noHit;
+  input.addEventListener("input", applyFilter);
+
+  ovSpotlight(rootEl);
+  host.append(rootEl);
+
+  // Hide navbar links whose page data doesn't exist
+  const hideNav = (href, hideIt) => {
+    const a = document.querySelector(`.ovnav-link[href="${href}"]`);
+    if (a) a.hidden = hideIt;
+  };
+  hideNav("#content/", !contentItems.length);
+  hideNav("#courses/", !courses.length);
+  hideNav("#arsenal/", !stack);
+}
+
+/* ---------- Standalone normal-mode pages (one per navbar item) ---------- */
+function pgHeader(root, { kicker, title, sub }) {
+  const head = make("header", "pg-head");
+  head.append(make("p", "ov-kicker", kicker));
+  head.append(make("h1", "pg-title", title));
+  if (sub) head.append(make("p", "ov-sub", sub));
+  const back = make("a", "pg-back", "← back to overview");
+  back.href = "#overview";
+  head.append(back);
+  root.append(head);
+}
+
+function renderPage(entry, host) {
+  const root = make("div", "pg");
+  const kind = entry.kind;
+  const work0 = (content.work || [])[0];
+
+  if (kind === "page-about") {
+    pgHeader(root, { kicker: `// ${about.name} · ${work0?.org || "AMNXSEC"}`, title: "About me", sub: about.bio[0] });
+    const layout = make("div", "pg-about");
+    const main = make("div", "pg-about-main");
+    const story = make("div", "ov-story");
+    for (const para of about.story || []) story.append(make("p", "", para));
+    main.append(story);
+    const focus = make("div", "ov-focus");
+    for (const area of about.focus || []) focus.append(make("span", "ov-chip", area));
+    if (focus.childNodes.length) main.append(focus);
+    const research = content.research || [];
+    if (research.length) {
+      main.append(make("h3", "pg-h3", "Research areas"));
+      const grid = make("div", "ov-research");
+      for (const area of research) {
+        const c = make("div", "ov-rcard");
+        c.append(make("h4", "ov-rtitle", area.title), make("p", "ov-rdesc", area.desc || ""));
+        grid.append(c);
+      }
+      main.append(grid);
+    }
+    layout.append(main);
+
+    const hacker = snapshot.hacker || {};
+    const side = make("aside", "pg-side");
+    const factsCard = make("div", "pg-card");
+    if (about.roles?.length) {
+      const roles = make("div", "ov-focus pg-roles");
+      for (const role of about.roles) roles.append(make("span", "ov-chip", role));
+      factsCard.append(roles);
+    }
+    factsCard.append(make("h3", "ars-h", "dossier"));
+    const facts = make("ul", "pg-facts");
+    const addFact = (k, v, extra = "") => {
+      const li = make("li", "pg-fact");
+      li.append(make("span", "pg-fact-k", k), make("span", "pg-fact-v", v));
+      if (extra) li.append(make("span", "pg-fact-x", extra));
+      facts.append(li);
+    };
+    if (hacker.handle) addFact("handle", `@${hacker.handle}`, hacker.bio || "");
+    if (snapshot.handles) addFact("platforms", Object.entries(snapshot.handles).map(([site, value]) => `${site} @${value}`).join(" · "));
+    if (hacker.reputation != null) addFact("reputation", fmt(hacker.reputation), "HackerOne");
+    if (hacker.memberSince) addFact("member since", hacker.memberSince);
+    if (snapshot.contributions) addFact("commits", fmt(snapshot.contributions.total), `${snapshot.contributions.from} → ${snapshot.contributions.to}`);
+    if (snapshot.stars) addFact("github", `${snapshot.stars.repositoryCount} repos`, `${fmt(snapshot.stars.total)} stars`);
+    factsCard.append(facts, socialIconRow());
+    side.append(factsCard);
+    layout.append(side);
+    root.append(layout);
+  } else if (kind === "page-work") {
+    pgHeader(root, { kicker: "// work & projects", title: "Work & projects", sub: "Roles and the tools built along the way." });
+    if ((content.work || []).length) {
+      root.append(make("h3", "pg-h3", "Experience"));
+      const expGrid = make("div", "pg-experience");
+      for (const job of content.work) {
+        const cardEl = make("article", "pg-exp");
+        cardEl.append(make("span", "ov-date", [job.when, job.org].filter(Boolean).join(" · ")));
+        cardEl.append(make("h3", "ov-card-t", job.title));
+        if (job.where) cardEl.append(make("p", "pg-exp-where", job.where));
+        if (job.desc) cardEl.append(make("p", "ov-card-p", job.desc));
+        expGrid.append(cardEl);
+      }
+      root.append(expGrid);
+    }
+    root.append(make("h3", "pg-h3", "Projects"));
+    const list = make("div", "pg-projects");
+    for (const entryP of projectEntries) {
+      const project = entryP.data;
+      const cardEl = make("article", "pg-project");
+      const cover = make("div", "pg-pcover");
+      const img = make("img");
+      img.src = project.images?.[0]?.file || "shots/roxy.svg";
+      img.alt = `${project.name} cover`;
+      img.loading = "lazy";
+      cover.append(img);
+      const body = make("div", "pg-pbody");
+      body.append(make("span", "ov-date", project.tag || ""));
+      body.append(make("h3", "ov-card-t", project.name));
+      if (project.description) body.append(make("p", "pg-pdesc", project.description));
+      if (project.long) body.append(make("p", "pg-plong", project.long));
+      ovChips(body, project.stack || []);
+      cardEl.append(cover, body);
+      list.append(cardEl);
+    }
+    if (projectEntries.length) root.append(list);
+    if (content.projectsNote) root.append(make("p", "ov-note", content.projectsNote));
+  } else if (kind === "page-blog") {
+    const posts = blog.list();
+    pgHeader(root, { kicker: "// writing", title: "Blog", sub: "Full write-ups with evidence, not tweets." });
+    const tags = [...new Set(posts.flatMap((post) => post.tags || []))];
+    const filters = make("div", "pg-filters");
+    const allBtn = make("button", "pg-filter is-on", `all · ${posts.length}`);
+    allBtn.type = "button";
+    allBtn.dataset.tag = "";
+    filters.append(allBtn);
+    const grid = make("div", "ov-grid pg-posts");
+    const postCards = [];
+    for (const post of posts) {
+      const link = make("a", "ov-card pg-post");
+      link.href = "#blog/";
+      link.dataset.tags = (post.tags || []).join(" ");
+      link.addEventListener("click", (event) => {
+        event.preventDefault();
+        blog.openReader(post);
+      });
+      link.append(make("span", "ov-date", `${blog.formatDate(post.date)} · ${readMinutes(post.body)} min read`));
+      link.append(make("h3", "ov-card-t", post.title));
+      if (post.excerpt) link.append(make("p", "ov-card-p", post.excerpt));
+      ovChips(link, (post.tags || []).map((tag) => `#${tag}`));
+      link.append(make("span", "ov-go", "Read post →"));
+      postCards.push(link);
+      grid.append(link);
+    }
+    for (const tag of tags) {
+      const btn = make("button", "pg-filter", `#${tag}`);
+      btn.type = "button";
+      btn.dataset.tag = tag;
+      filters.append(btn);
+    }
+    const applyTag = (tag) => {
+      for (const c of postCards) c.hidden = Boolean(tag) && !(c.dataset.tags || "").split(" ").includes(tag);
+      for (const b of filters.querySelectorAll(".pg-filter")) b.classList.toggle("is-on", b.dataset.tag === (tag || ""));
+    };
+    filters.addEventListener("click", (event) => {
+      const btn = event.target instanceof Element ? event.target.closest(".pg-filter") : null;
+      if (btn) applyTag(btn.dataset.tag || "");
+    });
+    root.append(filters);
+    if (posts.length) root.append(grid);
+    else root.append(make("p", "ov-nohit", "No posts yet."));
+  } else if (kind === "page-content") {
+    const items = content.content?.items || [];
+    const channel = content.content?.channel || "";
+    pgHeader(root, { kicker: "// youtube", title: "Content", sub: channel ? `Videos and shorts — ${channel.replace(/^https:\/\//, "")}` : "Videos and shorts." });
+    const grid = make("div", "ov-grid");
+    for (const item of items) {
+      const link = make("a", "ov-card");
+      link.href = item.url || "#";
+      link.target = "_blank";
+      link.rel = "noopener";
+      link.append(make("span", "ov-date", item.kind || "video"));
+      link.append(make("h3", "ov-card-t", item.title));
+      if (item.desc) link.append(make("p", "ov-card-p", item.desc));
+      link.append(make("span", "ov-go", "Watch on YouTube ↗"));
+      grid.append(link);
+    }
+    if (items.length) root.append(grid);
+    else root.append(make("p", "ov-nohit", "No videos yet."));
+    if (channel) {
+      const sub = make("a", "ov-more", "Subscribe on YouTube ↗");
+      sub.href = channel;
+      sub.target = "_blank";
+      sub.rel = "noopener";
+      root.append(sub);
+    }
+  } else if (kind === "page-courses") {
+    const courses = content.courses || [];
+    pgHeader(root, { kicker: "// courses", title: "Courses", sub: "Step-by-step courses built from real testing workflows." });
+    const grid = make("div", "ov-grid ov-courses");
+    for (const course of courses) grid.append(courseCardEl(course, null));
+    if (courses.length) root.append(grid);
+    else root.append(make("p", "ov-nohit", "No courses yet."));
+  } else if (kind === "page-arsenal") {
+    pgHeader(root, { kicker: "// toolkit", title: "Arsenal", sub: "Languages, tools and framework domains in daily use." });
+    if (stack) root.append(buildArsenalBoard());
+  } else if (kind === "page-contact") {
+    pgHeader(root, { kicker: "// contact", title: "Contact", sub: "Profiles, code and videos." });
+    const grid = make("div", "pg-contacts");
+    for (const [label, url] of socialLinks()) {
+      const a = make("a", "ov-card pg-contact");
+      a.href = url;
+      a.target = "_blank";
+      a.rel = "noopener me";
+      const icon = make("span", "ov-sicon pg-contact-icon");
+      icon.innerHTML = socialIconSvg(label);
+      const txt = make("span", "pg-contact-txt");
+      txt.append(make("span", "ov-date", label), make("span", "pg-contact-handle", handleOf(label, url)));
+      a.append(icon, txt, make("span", "pg-contact-go", "↗"));
+      grid.append(a);
+    }
+    root.append(grid);
+    root.append(make("p", "ov-note", "Open to research collaboration and responsible disclosure — reach out on any of the profiles above."));
+  }
+
+  ovSpotlight(root);
+  host.append(root);
 }
 
 function textOf(entry) {
+  if (entry.kind === "page-about") return [about.bio.join(" "), ...(about.story || []), ...(content.research || []).map((area) => `${area.title} ${area.desc || ""}`)].join(" ");
+  if (entry.kind === "page-work") return [...(content.work || []).map((job) => `${job.title} ${job.org || ""} ${job.desc || ""}`), ...content.projects.map((p) => `${p.name} ${p.description} ${p.long || ""}`)].join(" ");
+  if (entry.kind === "page-blog") return blog.list().map((post) => `${post.title} ${post.excerpt} ${post.tags.join(" ")}`).join(" ");
+  if (entry.kind === "page-content") return ((content.content?.items) || []).map((item) => `${item.title} ${item.desc || ""}`).join(" ");
+  if (entry.kind === "page-courses") return (content.courses || []).map((course) => `${course.title} ${course.description || ""}`).join(" ");
+  if (entry.kind === "page-arsenal") return [...(stack?.languages || []), ...(stack?.tools || [])].map((item) => item.name).concat(arsenalFrameworks().map((fw) => `${fw.title} ${(fw.items || []).join(" ")}`)).join(" ");
+  if (entry.kind === "page-contact") return socialLinks().map(([label, url]) => `${label} ${url}`).join(" ");
   if (entry.kind === "overview") return [about.bio.join(" "), ...(about.story || []), ...(content.research || []).map((area) => `${area.title} ${area.desc || ""}`), ...blog.list().map((post) => `${post.title} ${post.excerpt}`), ...content.projects.map((project) => `${project.name} ${project.description}`), ...(content.courses || []).map((course) => `${course.title} ${course.description || ""}`)].join(" ");
   if (entry.kind === "work") return [...(content.work || []).map((item) => `${item.title} ${item.org || ""} ${item.desc || ""}`), ...workProjects.map((item) => `${item.data.name || item.data.repo} ${item.data.description || ""}`)].join(" ");
   if (entry.kind === "talks") return (content.talks || []).map((item) => `${item.name} ${item.place} ${item.desc || ""}`).join(" ");
@@ -1092,7 +1307,14 @@ function barView(entry) {
   if (entry.kind === "courses") return [["COURSES", String((content.courses || []).length)], ["SOON", String((content.courses || []).filter((course) => !course.url || /coming/i.test(course.status || "")).length)]];
   if (entry.kind === "blog") return [["POSTS", String(blog.list().length)]];
   if (entry.kind === "post") return [["READ", `${readMinutes(entry.data.body)} MIN`], ["DATE", entry.data.date || "—"]];
-  if (entry.kind === "stack") return [["LANGS", String(stack.languages.length)], ["TOOLS", String(stack.tools.length)], ["SKILLS", String(stack.skills?.length ?? 0)]];
+  if (entry.kind === "stack") return [["LANGS", String(stack.languages.length)], ["TOOLS", String(stack.tools.length)], ["DOMAINS", String(arsenalFrameworks().length)]];
+  if (entry.kind === "page-about") return [["FOCUS", String((about.focus || []).length)], ["RESEARCH", String((content.research || []).length)], ["ROLES", String((about.roles || []).length)]];
+  if (entry.kind === "page-work") return [["ROLES", String((content.work || []).length)], ["PROJECTS", String(content.projects.length)]];
+  if (entry.kind === "page-blog") return [["POSTS", String(blog.list().length)], ["TAGS", String(new Set(blog.list().flatMap((p) => p.tags || [])).size)]];
+  if (entry.kind === "page-content") return [["VIDEOS", String((content.content?.items || []).length)], ["PLATFORM", "YouTube"]];
+  if (entry.kind === "page-courses") return [["COURSES", String((content.courses || []).length)]];
+  if (entry.kind === "page-arsenal") return [["LANGS", String((stack?.languages || []).length)], ["TOOLS", String((stack?.tools || []).length)], ["DOMAINS", String(arsenalFrameworks().length)]];
+  if (entry.kind === "page-contact") return [["LINKS", String(socialLinks().length)]];
   if (entry.kind === "overview") return [["POSTS", String(blog.list().length)], ["PROJECTS", String(content.projects.length)], ...((content.courses || []).length ? [["COURSES", String(content.courses.length)]] : []), ["THEMES", String(themes.length)]];
   return [["REP", fmt(snapshot.hacker.reputation)], ["HANDLE", snapshot.hacker.handle.toUpperCase()], ["COMMITS", fmt(snapshot.contributions.total)]];
 }
@@ -1121,8 +1343,10 @@ function open(entry, force = false) {
   buffer.dataset.kind = entry.kind;
   watch?.setText(textOf(entry));
   bar.setView(barView(entry));
-  document.body.classList.toggle("is-normal", entry.kind === "overview");
-  document.documentElement.classList.toggle("is-normal", entry.kind === "overview");
+  const isNormal = entry.kind === "overview" || Boolean(entry.page);
+  document.body.classList.toggle("is-normal", isNormal);
+  document.documentElement.classList.toggle("is-normal", isNormal);
+  document.querySelectorAll(".ovnav-link").forEach((link) => link.classList.toggle("is-active", link.getAttribute("href") === `#${entry.id}`));
   if (ovBack) ovBack.hidden = entry.kind === "overview";
   if (entry.kind === "project") {
     const project = entry.data;
@@ -1130,6 +1354,22 @@ function open(entry, force = false) {
     tabFile.textContent = `/${project.repo}`;
     terminal.show(projectSpec(project));
     cleanup = () => terminal.destroy();
+  } else if (entry.page) {
+    winbar.textContent = `amnxsec — ~/${entry.label}`;
+    tabFile.textContent = `/${entry.label}/`;
+    terminal.destroy();
+    buffer.replaceChildren();
+    const host = make("div", "pg-host");
+    buffer.append(host);
+    renderPage(entry, host);
+    overviewArtifacts?.destroy();
+    overviewArtifacts = createArtifacts(host);
+    cleanup = () => {
+      overviewArtifacts?.destroy();
+      overviewArtifacts = null;
+    };
+    paintFade();
+    buffer.scrollTop = 0;
   } else if (entry.kind === "overview") {
     winbar.textContent = `overview — ~ · ${about.name}`;
     tabFile.textContent = "/overview/";
@@ -1271,17 +1511,16 @@ function setupOverviewNav() {
       dotsHost.append(dot);
     }
   }
-  nav.querySelectorAll("[data-ovlink]").forEach((link) => {
-    link.addEventListener("click", (event) => {
-      const target = document.getElementById(link.getAttribute("href").slice(1));
-      if (!target) return;
-      event.preventDefault();
-      target.scrollIntoView({ behavior: reduced.matches ? "auto" : "smooth", block: "start" });
-    });
-  });
   nav.querySelector(".ovnav-term")?.addEventListener("click", () => {
     const aboutEntry = entries.find((entry) => entry.kind === "about");
     if (aboutEntry) goTo(aboutEntry);
+  });
+  // Brand = home in normal mode (pages/overview); terminal mode keeps the intro link.
+  document.querySelector(".brand")?.addEventListener("click", (event) => {
+    if (!document.body.classList.contains("is-normal")) return;
+    event.preventDefault();
+    const overview = entries.find((entry) => entry.kind === "overview");
+    if (overview) goTo(overview);
   });
 }
 

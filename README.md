@@ -8,6 +8,8 @@ Live: **https://amnxsec.github.io/amnx/**
 
 ## Sections
 
+Home is a compact overview (hero + teasers); every navbar item opens its own full page: `#about/`, `#work/`, `#blog/`, `#content/`, `#courses/`, `#arsenal/`, `#contact/`. Terminal mode stays one click away.
+
 - **intro** — code wall landing page with 9 themes (`:theme`).
 - **about** — story, focus areas, research interests, links and a HackerOne dossier.
 - **hunt** — projects and workflow shots.

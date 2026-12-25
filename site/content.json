@@ -1,6 +1,6 @@
 {
  "owner": "AMNXSEC",
- "fetchedAt": "2026-12-25T09:17:28.445Z",
+ "fetchedAt": "2026-12-25T09:30:23.492Z",
  "about": {
   "repo": "AMNXSEC",
   "name": "AMAN",
@@ -28,6 +28,13 @@
    "API Security",
    "Access Control",
    "Reconnaissance"
+  ],
+  "roles": [
+   "Bug Bounty Hunter",
+   "Security Researcher",
+   "Creator",
+   "Application Security",
+   "Security Automation"
   ]
  },
  "projects": [
@@ -37,6 +44,7 @@
    "section": "work",
    "url": null,
    "description": "A Python-based reconnaissance framework designed to automate asset discovery, DNS analysis, web probing, URL collection, JavaScript analysis and security scanning.",
+   "long": "ROXY automates reconnaissance in repeatable phases: asset discovery, DNS analysis, web probing, URL collection, JavaScript analysis, takeover checks, screenshots, a summary, and optional scanning. Each phase runs on its own (-p / --phase) and reads tool toggles from roxy.config.json. This is a v4.1.0 source snapshot; runtime testing and release hardening remain planned work.",
    "tag": "Python · Reconnaissance · Automation · Security Testing",
    "stars": null,
    "language": "Python",
@@ -89,6 +97,7 @@
    "section": "work",
    "url": null,
    "description": "An AI-assisted bug-bounty workflow: 61 security playbooks, three Roxy recon engines, a mission kernel that tracks each phase, and validation gates before report writing.",
+   "long": "Roxy-AI links a 61-playbook hunting library to the Roxy recon pipeline. A run starts at the elite-recon mode gate and target classification, then Roxy's wild (org-wide), web (single host) or net (IP/ASN/CIDR) engine maps the attack surface. Dispatch maps each finished recon phase to the matching hunt playbooks, which the agent loads in parallel. Ingest merges URL, Burp, ffuf and live-host artifacts into a P0–P3 hunt queue. A SQLite mission kernel tracks SCOPE → RECON → MAP → HUNT → VALIDATE → REPORT, and candidates pass a 7-question validation gate and an evidence-hygiene check before report writing. Roxy does not replace manual access-control or business-logic testing. Source snapshot: local repository, no public remote yet.",
    "tag": "AI · Bug Bounty Workflow",
    "stars": null,
    "language": "Python",
@@ -577,6 +586,119 @@
    "desc": "Custom tooling, workflows and research automation."
   }
  ],
+ "arsenal": {
+  "frameworks": [
+   {
+    "title": "OWASP Top 10",
+    "desc": "Web application security risk categories.",
+    "items": [
+     "A01 Broken Access Control",
+     "A02 Cryptographic Failures",
+     "A03 Injection",
+     "A04 Insecure Design",
+     "A05 Security Misconfiguration",
+     "A06 Vulnerable Components",
+     "A07 Auth Failures",
+     "A08 Data Integrity Failures",
+     "A09 Logging & Monitoring Failures",
+     "A10 SSRF"
+    ]
+   },
+   {
+    "title": "OWASP API Security Top 10",
+    "desc": "API-specific security risk categories.",
+    "items": [
+     "BOLA",
+     "Broken Authentication",
+     "BOPLA",
+     "Resource Consumption",
+     "BFLA",
+     "Business Flow Abuse",
+     "SSRF",
+     "Misconfiguration",
+     "Inventory Management",
+     "Unsafe API Consumption"
+    ]
+   },
+   {
+    "title": "AI / LLM Security",
+    "desc": "OWASP LLM Top 10 and AI trust boundaries.",
+    "items": [
+     "Prompt Injection",
+     "Insecure Output Handling",
+     "Training Data Poisoning",
+     "Model DoS",
+     "Supply Chain",
+     "Sensitive Info Disclosure",
+     "Insecure Plugin Design",
+     "Excessive Agency",
+     "Overreliance",
+     "Model Theft"
+    ]
+   },
+   {
+    "title": "Access Control",
+    "desc": "Authorization models and privilege boundaries.",
+    "items": [
+     "IDOR / BOLA",
+     "RBAC",
+     "BFLA",
+     "Privilege Escalation",
+     "Business Logic Abuse"
+    ]
+   },
+   {
+    "title": "Auth & Sessions",
+    "desc": "Identity, tokens and account security.",
+    "items": [
+     "OAuth 2.0 / OIDC",
+     "SAML",
+     "JWT",
+     "Session Management",
+     "MFA / 2FA Bypass",
+     "Password Reset Flows",
+     "Account Recovery"
+    ]
+   },
+   {
+    "title": "Web Exploitation",
+    "desc": "Common web vulnerability classes.",
+    "items": [
+     "XSS",
+     "SQL / NoSQL Injection",
+     "SSRF",
+     "XXE",
+     "SSTI",
+     "LFI & File Upload",
+     "Request Smuggling",
+     "Cache Deception"
+    ]
+   },
+   {
+    "title": "Recon & Attack Surface",
+    "desc": "Discovery and attack-surface mapping.",
+    "items": [
+     "Subdomain Enumeration",
+     "DNS Analysis",
+     "Web Probing",
+     "URL & Content Discovery",
+     "JavaScript Analysis",
+     "Takeover Detection"
+    ]
+   },
+   {
+    "title": "Automation & Reporting",
+    "desc": "Tooling, evidence discipline and reporting.",
+    "items": [
+     "Custom Tooling",
+     "Workflows",
+     "Triage Validation",
+     "Evidence Hygiene",
+     "Report Writing"
+    ]
+   }
+  ]
+ },
  "projectsNote": "More tools, scripts and open-source work are on the way — added here as they become ready to demonstrate.",
  "links": [
   {

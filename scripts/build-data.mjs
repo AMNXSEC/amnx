@@ -215,6 +215,7 @@ const projects = CONFIG.projects.map((p) => {
     section: p.section || null,
     url: p.url || null,
     description: p.desc,
+    long: p.long || "",
     tag: p.tag || null,
     stars: facts.stars ?? p.stars ?? null,
     language: facts.language ?? p.language ?? p.stack?.[0] ?? null,
@@ -345,6 +346,7 @@ const about = {
   lines: aboutLines,
   story: CONFIG.about.story || [],
   focus: CONFIG.about.focus || [],
+  roles: CONFIG.about.roles || [],
 };
 // Blog posts: one markdown file per post in blog/posts/*.md (written by the
 // Sveltia CMS admin panel, or by hand). The legacy blog/posts.json list is
@@ -552,6 +554,7 @@ write("site/content.json", {
   content: CONFIG.content || { channel: "", items: [] },
   courses,
   research: CONFIG.research || [],
+  arsenal: CONFIG.arsenal || null,
   projectsNote: CONFIG.projectsNote || "",
   links: CONFIG.links || [],
   blog: { publish: CONFIG.blog?.publish || {}, posts: blogPosts },
