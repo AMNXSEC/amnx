@@ -327,6 +327,26 @@ function paintTile(kind, { colors, palettes, stack, wordmark }) {
     g.stroke();
     g.fillStyle = `rgb(${colors.accent})`;
     [[0.2, -0.1], [-0.12, 0.12], [0.05, -0.22], [-0.24, -0.04]].forEach(([dx, dy]) => g.fillRect(w / 2 + dx * h - 1.5, (h - 8) / 2 + 2 + dy * h - 1.5, 3, 3));
+  } else if (kind === "courses") {
+    // course card: rounded-ish frame + play/cap mark + text lines
+    const bw = w * 0.66;
+    const bh = h * 0.52;
+    const bx = (w - bw) / 2;
+    const by = (h - bh) / 2 + 1;
+    g.strokeStyle = `rgba(${colors.ink},0.55)`;
+    g.lineWidth = 1;
+    g.strokeRect(bx, by, bw, bh);
+    g.fillStyle = `rgb(${colors.accent})`;
+    g.beginPath();
+    g.moveTo(bx + bw * 0.14, by + bh * 0.3);
+    g.lineTo(bx + bw * 0.36, by + bh * 0.3);
+    g.lineTo(bx + bw * 0.25, by + bh * 0.44);
+    g.closePath();
+    g.fill();
+    g.fillRect(bx + bw * 0.25, by + bh * 0.48, bw * 0.5, Math.max(1.5, h * 0.035));
+    g.fillStyle = `rgba(${colors.ink},0.7)`;
+    g.fillRect(bx + bw * 0.14, by + bh * 0.68, bw * 0.46, Math.max(1.5, h * 0.03));
+    g.fillRect(bx + bw * 0.14, by + bh * 0.8, bw * 0.3, Math.max(1.5, h * 0.03));
   } else if (kind === "blog") {
     g.fillStyle = `rgba(${colors.ink},0.92)`;
     g.fillRect(w * 0.14, h * 0.14, w * 0.5, Math.max(2, h * 0.045));

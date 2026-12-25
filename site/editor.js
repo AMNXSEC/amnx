@@ -155,6 +155,7 @@ const entries = [
   { id: "work", label: "work/", kind: "work", tile: "work" },
   { id: "talks", label: "talks/", kind: "talks", tile: "talks" },
   ...((content.content?.items || []).length ? [{ id: "content", label: "content/", kind: "content", tile: "content" }] : []),
+  ...((content.courses || []).length ? [{ id: "courses", label: "courses/", kind: "courses", tile: "courses" }] : []),
   { id: "blog", label: "blog/", kind: "blog", tile: "blog" },
   ...(stack ? [{ id: "arsenal", label: "arsenal/", kind: "stack", tile: "stack" }] : []),
   { id: "themes", label: "themes/", kind: "themes", tile: "themes" },
@@ -355,30 +356,62 @@ function aboutSpec() {
 }
 
 function stackSpec() {
-  const cols = narrow.matches ? 2 : 3;
-  const unit = (l) => ` repo${l.repos === 1 ? "" : "s"}`;
-  const used = Math.max(0, ...stack.languages.map((l) => 3 + Math.max(11, l.name.length) + 4 + unit(l).length));
-  const lang = stack.languages.map((l) => ({ segments: [{ icon: l.icon, letter: l.name }, " ", [l.name.padEnd(11), "md-code"], ...gauge(l.repos / stack.repos, used), [String(l.repos).padStart(4), "md-num"], [unit(l), "t-dim"]] }));
-  const grid = (list, width) => {
-    const rows = [];
-    for (let k = 0; k < list.length; k += cols) {
-      rows.push({
-        segments: list.slice(k, k + cols).flatMap((tool, j) => [...(j ? ["  "] : []), { icon: tool.icon, letter: tool.name }, " ", [tool.name.padEnd(width)]]),
+  // Clean terminal arsenal: slim bars for languages, aligned tool columns,
+  // bulleted skills (two columns only when they fit the buffer, else one).
+  const skills = stack.skills || [];
+  const maxSkill = Math.max(0, ...skills.map((s) => s.length));
+  const style = getComputedStyle(buffer);
+  const cellW = parseFloat(style.getPropertyValue("--cell-w")) || 7.2;
+  // real text columns: buffer width minus its paddings (right = eye strip) minus the 2-cell line indent
+  const usable = buffer.clientWidth - (parseFloat(style.paddingRight) || 0) - (parseFloat(style.paddingLeft) || 0) - 2 * cellW;
+  const chars = Math.floor(usable / cellW) - 2;
+  const skillRows = [];
+  if (chars >= maxSkill * 2 + 6) {
+    const half = Math.ceil(skills.length / 2);
+    const skillW = maxSkill + 3;
+    for (let i = 0; i < half; i++) {
+      const a = skills[i], b = skills[i + half];
+      skillRows.push({
+        segments: [["▹ ", "t-key"], [a.padEnd(skillW), "md-code"], ...(b ? [["▹ ", "t-key"], [b, "md-code"]] : [])],
       });
     }
-    return rows;
-  };
+  } else {
+    for (const skill of skills) {
+      skillRows.push({ segments: [["▹ ", "t-key"], [skill, "md-code"]] });
+    }
+  }
+  const languages = stack.languages || [];
+  const maxRepos = Math.max(1, ...languages.map((l) => l.repos || 0));
+  const BAR = 16;
+  const langRows = languages.map((l) => {
+    const filled = l.repos ? Math.max(1, Math.round((l.repos / maxRepos) * BAR)) : 0;
+    return {
+      segments: [
+        [l.name.padEnd(12), "md-code"],
+        [String(l.repos || 0).padStart(2), "md-num"],
+        ["  ", ""],
+        ["━".repeat(filled), "t-gauge"],
+        ["─".repeat(BAR - filled), "t-gauge-off"],
+        [l.repos === 1 ? "  repo" : "  repos", "t-dim"],
+      ],
+    };
+  });
+  const names = [...(stack.tools || []).map((t) => t.name), ...(stack.ai || []).map((t) => t.name)];
+  const cols = narrow.matches ? 2 : 3;
+  const colW = Math.min(22, Math.max(0, ...names.map((n) => n.length)) + 2);
+  const toolRows = [];
+  for (let k = 0; k < names.length; k += cols) {
+    toolRows.push({
+      segments: names.slice(k, k + cols).flatMap((name, j) => [...(j ? ["   "] : []), ["▸ ", "t-key"], [name.padEnd(colW), "md-code"]]),
+    });
+  }
   return {
     cwd: "~",
     branch: null,
     blocks: [
-      ...(stack.skills?.length ? [{ cmd: "arsenal --skills", out: stack.skills.map((skill) => ({ segments: [["· ", "t-dim"], [skill, "md-code"]] })) }] : []),
-      { cmd: "arsenal --languages", out: lang },
-      {
-        cmd: "arsenal --tools",
-        out: [...grid(stack.tools, 12), { segments: ["curated toolset · listed by the owner"], className: "t-dim" }],
-      },
-      ...(stack.ai?.length ? [{ cmd: "arsenal --ai-tools", out: [...grid(stack.ai, 12), { segments: ["listed by the owner"], className: "t-dim" }] }] : []),
+      ...(skills.length ? [{ cmd: "arsenal --skills", out: skillRows }] : []),
+      ...(languages.length ? [{ cmd: "arsenal --languages", out: langRows }] : []),
+      ...(names.length ? [{ cmd: "arsenal --tools", out: [...toolRows, { segments: ["curated toolset · listed by the owner"], className: "t-dim" }] }] : []),
       calendarBlock(),
     ],
   };
@@ -572,7 +605,52 @@ function blogSpec() {
       },
       {
         cmd: "ls posts/",
-        out: [...out, ...(list.length ? [{ segments: [["↳ click a post title to read it · full screen and share are inside", "t-dim"]], className: "t-post-tip" }] : [])],
+        out: [...out, ...(list.length ? [{ segments: [["→ click a post title to read it · full screen and share are inside", "t-dim"]], className: "t-post-tip" }] : [])],
+      },
+    ],
+  };
+}
+
+function coursesSpec() {
+  const list = content.courses || [];
+  const soon = list.filter((course) => !course.url || /coming/i.test(course.status || "")).length;
+  const out = [];
+  const LEFT = 16; // price (6) + platform (10)
+  for (const course of list) {
+    const isSoon = !course.url || /coming/i.test(course.status || "");
+    out.push({
+      segments: [
+        [String(course.price || "").padEnd(6), "t-key"],
+        [String(course.platform || "").padEnd(10), "t-dim"],
+        [course.title, "t-post-title", isSoon ? undefined : course.url],
+      ],
+    });
+    out.push({
+      segments: [
+        [" ".repeat(LEFT), ""],
+        [String(course.level || "").padEnd(12), "t-dim"],
+        [isSoon ? "· coming soon" : "· view course ↗", isSoon ? "t-dim" : "t-post-tags"],
+      ],
+    });
+  }
+  const anyOpen = list.some((course) => course.url && !/coming/i.test(course.status || ""));
+  return {
+    cwd: "~/courses",
+    branch: null,
+    blocks: [
+      {
+        cmd: "courses --list",
+        out: [
+          fact("courses", list.length),
+          ...(list.length - soon ? [fact("open", list.length - soon)] : []),
+          ...(soon ? [fact("soon", soon)] : []),
+        ],
+      },
+      {
+        cmd: "ls courses/",
+        out: out.length
+          ? [...out, ...(anyOpen ? [{ segments: [["→ click a course title to open it", "t-dim"]], className: "t-post-tip" }] : [])]
+          : [{ segments: [["no courses yet", "t-dim"]] }],
       },
     ],
   };
@@ -951,6 +1029,7 @@ function textOf(entry) {
   if (entry.kind === "post") return `${entry.data.title} ${entry.data.body}`;
   if (entry.kind === "project") return [entry.data.repo, entry.data.description, entry.data.language, entry.data.lines.join(" ")].join(" ");
   if (entry.kind === "content") return ((content.content?.items) || []).map((item) => `${item.title} ${item.desc || ""}`).join(" ");
+  if (entry.kind === "courses") return (content.courses || []).map((course) => `${course.title} ${course.platform || ""} ${course.price || ""} ${course.description || ""}`).join(" ");
   if (entry.kind === "about") return content.about.lines.join(" ");
   if (entry.kind === "themes") return themes.map((theme) => `${theme.name} ${theme.description}`).join(" ");
   return [...stack.languages, ...stack.tools, ...(stack.ai || [])].map((item) => item.name).concat(stack.skills || []).join(" ");
@@ -968,6 +1047,7 @@ function barView(entry) {
   if (entry.kind === "work") return [["ROLES", String((content.work || []).filter((item) => item.kind !== "talk").length)], ["PROJECTS", String(workProjects.length)]];
   if (entry.kind === "talks") return [["TALKS", String((content.talks || []).length)]];
   if (entry.kind === "content") return [["ITEMS", String((content.content?.items || []).length)], ["PLATFORM", "YouTube"]];
+  if (entry.kind === "courses") return [["COURSES", String((content.courses || []).length)], ["SOON", String((content.courses || []).filter((course) => !course.url || /coming/i.test(course.status || "")).length)]];
   if (entry.kind === "blog") return [["POSTS", String(blog.list().length)]];
   if (entry.kind === "post") return [["READ", `${readMinutes(entry.data.body)} MIN`], ["DATE", entry.data.date || "—"]];
   if (entry.kind === "stack") return [["LANGS", String(stack.languages.length)], ["TOOLS", String(stack.tools.length)], ["SKILLS", String(stack.skills?.length ?? 0)]];
@@ -1053,6 +1133,12 @@ function open(entry, force = false) {
     winbar.textContent = `content/ — ${total} item${total === 1 ? "" : "s"} · youtube`;
     tabFile.textContent = "/content/";
     terminal.show(contentSpec());
+    cleanup = () => terminal.destroy();
+  } else if (entry.kind === "courses") {
+    const total = (content.courses || []).length;
+    winbar.textContent = `courses/ — ${total} course${total === 1 ? "" : "s"}`;
+    tabFile.textContent = "/courses/";
+    terminal.show(coursesSpec());
     cleanup = () => terminal.destroy();
   } else if (entry.kind === "blog") {
     const total = blog.list().length;
