@@ -3843,3 +3843,32 @@ body.is-normal .ov-host {
   color: var(--accent);
   font-size: 12px;
 }
+
+/* ---- Arsenal icon styling ---- */
+.ars-lang-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.ars-lang-icon {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+.ars-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ars-tool-icon {
+  flex: 0 0 auto;
+  width: 13px;
+  height: 13px;
+  fill: currentColor;
+  opacity: 0.9;
+}
+.ars-tool:hover .ars-tool-icon {
+  opacity: 1;
+}

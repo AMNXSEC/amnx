@@ -376,7 +376,8 @@ function stackSpec() {
     const filled = l.repos ? Math.max(1, Math.round((l.repos / maxRepos) * BAR)) : 0;
     return {
       segments: [
-        [l.name.padEnd(12), "md-code"],
+        ...(l.icon ? [{ icon: l.icon, letter: l.name }, " "] : []),
+        [l.name.padEnd(11), "md-code"],
         [String(l.repos || 0).padStart(2), "md-num"],
         ["  ", ""],
         ["━".repeat(filled), "t-gauge"],
@@ -385,13 +386,17 @@ function stackSpec() {
       ],
     };
   });
-  const names = [...(stack.tools || []).map((t) => t.name), ...(stack.ai || []).map((t) => t.name)];
+  const toolObjs = [...(stack.tools || []), ...(stack.ai || [])];
   const cols = narrow.matches ? 2 : 3;
-  const colW = Math.min(22, Math.max(0, ...names.map((n) => n.length)) + 2);
+  const colW = Math.min(14, Math.max(0, ...toolObjs.map((t) => t.name.length)) + 2);
   const toolRows = [];
-  for (let k = 0; k < names.length; k += cols) {
+  for (let k = 0; k < toolObjs.length; k += cols) {
     toolRows.push({
-      segments: names.slice(k, k + cols).flatMap((name, j) => [...(j ? ["   "] : []), ["▸ ", "t-key"], [name.padEnd(colW), "md-code"]]),
+      segments: toolObjs.slice(k, k + cols).flatMap((tool, j) => [
+        ...(j ? ["   "] : []),
+        ...(tool.icon ? [{ icon: tool.icon, letter: tool.name }, " "] : [["▸ ", "t-key"]]),
+        [tool.name.padEnd(colW), "md-code"],
+      ]),
     });
   }
   return {
@@ -400,7 +405,7 @@ function stackSpec() {
     blocks: [
       ...(frameworks.length ? [{ cmd: "arsenal --frameworks", out: skillRows }] : []),
       ...(languages.length ? [{ cmd: "arsenal --languages", out: langRows }] : []),
-      ...(names.length ? [{ cmd: "arsenal --tools", out: [...toolRows, { segments: ["curated toolset · listed by the owner"], className: "t-dim" }] }] : []),
+      ...(toolObjs.length ? [{ cmd: "arsenal --tools", out: [...toolRows, { segments: ["curated toolset · listed by the owner"], className: "t-dim" }] }] : []),
       calendarBlock(),
     ],
   };
@@ -714,6 +719,20 @@ function handleOf(label, url) {
   return seg.startsWith("@") ? seg : `@${seg}`;
 }
 
+function iconSvg(icon, className = "") {
+  if (!icon?.path) return null;
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", `0 0 ${icon.box || 24} ${icon.box || 24}`);
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("class", className);
+  const path = document.createElementNS(NS, "path");
+  path.setAttribute("d", icon.path);
+  path.setAttribute("fill", "currentColor");
+  svg.append(path);
+  return svg;
+}
+
 const arsenalFrameworks = () =>
   Array.isArray(content.arsenal?.frameworks) && content.arsenal.frameworks.length
     ? content.arsenal.frameworks
@@ -733,7 +752,11 @@ function buildArsenalBoard() {
   for (const lang of stack?.languages || []) {
     const li = make("li", "ars-lang");
     const top = make("span", "ars-lang-top");
-    top.append(make("span", "ars-lang-name", lang.name));
+    const label = make("span", "ars-lang-label");
+    const langIcon = iconSvg(lang.icon, "ars-lang-icon");
+    if (langIcon) label.append(langIcon);
+    label.append(make("span", "ars-lang-name", lang.name));
+    top.append(label);
     if (lang.repos) top.append(make("span", "ars-lang-repos", `${lang.repos} repo${lang.repos === 1 ? "" : "s"}`));
     li.append(top);
     const bar = make("span", "ars-bar");
@@ -748,8 +771,12 @@ function buildArsenalBoard() {
   const toolCol = make("div", "ars-col");
   toolCol.append(make("h3", "ars-h", "tools"));
   const toolList = make("div", "ars-tools");
-  for (const name of [...(stack?.tools || []).map((tool) => tool.name), ...(stack?.ai || []).map((tool) => tool.name)]) {
-    toolList.append(make("span", "ars-tool", name));
+  for (const tool of [...(stack?.tools || []), ...(stack?.ai || [])]) {
+    const chip = make("span", "ars-tool");
+    const toolIcon = iconSvg(tool.icon, "ars-tool-icon");
+    if (toolIcon) chip.append(toolIcon);
+    chip.append(make("span", "", tool.name));
+    toolList.append(chip);
   }
   toolCol.append(toolList);
 
